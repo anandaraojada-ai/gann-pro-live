@@ -1,97 +1,122 @@
-import asyncio
-import json
-import math
-import os
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
-from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
+<!DOCTYPE html>
+<html lang="te">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gann Master Pro - Live</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #0b0e14; color: #e2e8f0; padding: 15px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .card { background: #151a23; border: 1px solid #262e3d; border-radius: 12px; padding: 20px; margin-bottom: 15px; }
+        h1 { font-size: 20px; color: #38bdf8; text-align: center; margin-bottom: 10px; }
+        input, select, button { width: 100%; padding: 12px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; font-size: 15px; }
+        button { background: #0284c7; border: none; font-weight: bold; cursor: pointer; margin-top: 12px; }
+        button:hover { background: #0369a1; }
+        .hidden { display: none; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #262e3d; }
+        th { color: #94a3b8; font-size: 12px; }
+        .res { color: #4ade80; font-weight: bold; }
+        .sup { color: #f87171; font-weight: bold; }
+        .base { color: #fbbf24; font-weight: bold; }
+        .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- లాగిన్ స్క్రీన్ -->
+    <div id="loginBox" class="card">
+        <h1>🔐 Gann Master Pro</h1>
+        <p style="text-align:center; color:#94a3b8; font-size:13px;">మీ పాస్‌వర్డ్ ఎంటర్ చేసి లాగిన్ అవ్వండి</p>
+        <input type="password" id="passwordInput" placeholder="పాస్‌వర్డ్ (gann2026)">
+        <button onclick="login()">Login</button>
+        <p id="loginErr" style="color:#f87171; text-align:center; margin-top:8px; font-size:13px;"></p>
+    </div>
 
-app = FastAPI(title="Gann Master Pro - FastAPI Live")
+    <!-- మెయిన్ డ్యాష్‌బోర్డ్ -->
+    <div id="appBox" class="hidden">
+        <div class="card">
+            <h1>⚡ Gann Square of 9 (Live)</h1>
+            <select id="indexSelect" onchange="sendUpdate()">
+                <option value="SENSEX">SENSEX</option>
+                <option value="NIFTY">NIFTY</option>
+                <option value="BANKNIFTY">BANKNIFTY</option>
+            </select>
+            <input type="number" id="basePrice" value="346" step="0.05" placeholder="Base Price (1m Candle)" oninput="sendUpdate()">
+            <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:#cbd5e1;">
+                <input type="checkbox" id="sensexSpot" style="width:auto; margin:0;" onchange="sendUpdate()">
+                Sensex Spot (0.5 step లేకుండా)
+            </label>
+        </div>
 
-# --- సెక్యూరిటీ పాస్‌వర్డ్ (Cloud Environment Variable లో APP_PASSWORD మార్చుకోవచ్చు) ---
-APP_PASSWORD = os.getenv("APP_PASSWORD", "gann2026")
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="color:#94a3b8; font-size:13px;">Live WebSocket Levels</span>
+                <span id="statusDot" style="color:#4ade80; font-size:12px;">● Connected</span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>STEP</th>
+                        <th>PRICE LEVEL</th>
+                        <th>ZONE</th>
+                    </tr>
+                </thead>
+                <tbody id="levelsBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
-# --- GANN SQUARE OF 9 లెవెల్స్ కాలిక్యులేటర్ ---
-def calculate_gann_levels(base_price: float, is_sensex_spot: bool = False):
-    if base_price is None or base_price <= 0:
-        return []
-    
-    # ఆటో స్కేలింగ్: ఇండెక్స్ (>10000) అయితే 0.25, ఆప్షన్ (<10000) అయితే 1.0
-    factor = 0.25 if base_price > 10000 else 1.0
-    
-    # Sensex కు 0.5 స్టెప్ లేకుండా
-    if is_sensex_spot:
-        steps = [16, 12, 8, 6, 4, 2, 1, 0, -1, -2, -4]
-    else:
-        steps = [16, 12, 8, 6, 4, 2, 1, 0.5, 0, -0.5, -1, -2, -4]
-        
-    levels = []
-    root = math.sqrt(base_price)
-    for step in steps:
-        r = root + (step * factor)
-        if r > 0:
-            lvl = round(r * r, 2)
-            if step > 0:
-                zone_type = "TARGET / RES"
-            elif step < 0:
-                zone_type = "SUPPORT / BUY"
-            else:
-                zone_type = "BASE (1m Candle)"
-            levels.append({
-                "step": f"{step:+g}" if step != 0 else "BASE",
-                "price": lvl,
-                "type": zone_type
-            })
-    return levels
+<script>
+    let ws;
 
-# --- HTML పేజీని ఓపెన్ చేయడం ---
-@app.get("/", response_class=HTMLResponse)
-async def get_home():
-    with open("index.html", "r", encoding="utf-8") as f:
-        return HTMLResponse(content=f.read())
+    async function login() {
+        const pwd = document.getElementById("passwordInput").value;
+        const res = await fetch("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password: pwd })
+        });
+        if (res.ok) {
+            document.getElementById("loginBox").classList.add("hidden");
+            document.getElementById("appBox").classList.remove("hidden");
+            connectWS();
+        } else {
+            document.getElementById("loginErr").innerText = "తప్పు పాస్‌వర్డ్! మళ్ళీ ప్రయత్నించండి.";
+        }
+    }
 
-# --- లాగిన్ API ---
-class LoginRequest(BaseModel):
-    password: str
+    function connectWS() {
+        const protocol = location.protocol === "https:" ? "wss://" : "ws://";
+        ws = new WebSocket(protocol + location.host + "/ws/gann");
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            const tbody = document.getElementById("levelsBody");
+            tbody.innerHTML = "";
+            data.levels.forEach(lvl => {
+                let cls = "base";
+                if (lvl.type.includes("TARGET")) cls = "res";
+                else if (lvl.type.includes("SUPPORT")) cls = "sup";
+                tbody.innerHTML += `<tr>
+                    <td class="${cls}">${lvl.step}</td>
+                    <td style="font-weight:bold;">${lvl.price.toFixed(2)}</td>
+                    <td class="${cls}" style="font-size:12px;">${lvl.type}</td>
+                </tr>`;
+            });
+        };
+        ws.onopen = () => sendUpdate();
+    }
 
-@app.post("/api/login")
-async def login(req: LoginRequest):
-    if req.password == APP_PASSWORD:
-        return {"status": "ok"}
-    raise HTTPException(status_code=401, detail="తప్పు పాస్‌వర్డ్!")
-
-# --- రియల్-టైమ్ WEBSOCKET (Zero-Lag Tick Updates) ---
-@app.websocket("/ws/gann")
-async def websocket_endpoint(websocket: WebSocket):
-    await websocket.accept()
-    base_price = 346.0
-    ltp = 346.0
-    is_sensex_spot = False
-    index_name = "SENSEX"
-    
-    try:
-        while True:
-            try:
-                data = await asyncio.wait_for(websocket.receive_text(), timeout=0.5)
-                msg = json.loads(data)
-                if "base_price" in msg:
-                    base_price = float(msg["base_price"])
-                    ltp = base_price
-                if "is_sensex_spot" in msg:
-                    is_sensex_spot = bool(msg["is_sensex_spot"])
-                if "index_name" in msg:
-                    index_name = str(msg["index_name"])
-            except asyncio.TimeoutError:
-                pass
-
-            levels = calculate_gann_levels(base_price, is_sensex_spot)
-            payload = {
-                "index": index_name,
-                "base_price": base_price,
-                "ltp": round(ltp, 2),
-                "levels": levels
-            }
-            await websocket.send_text(json.dumps(payload))
-            await asyncio.sleep(0.5)
-    except WebSocketDisconnect:
-        print("Client disconnected")
+    function sendUpdate() {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        ws.send(JSON.stringify({
+            index_name: document.getElementById("indexSelect").value,
+            base_price: parseFloat(document.getElementById("basePrice").value) || 0,
+            is_sensex_spot: document.getElementById("sensexSpot").checked
+        }));
+    }
+</script>
+</body>
+</html>
