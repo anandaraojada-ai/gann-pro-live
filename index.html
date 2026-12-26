@@ -204,9 +204,9 @@
     async function loadRealCandles() {
         if (!currentSymbol) return;
         const tf = document.getElementById("tfSelect").value;
-        document.getElementById("modeLabel").innerText = ${currentSymbol} | Loading candles...;
+        document.getElementById("modeLabel").innerText = `${currentSymbol} | Loading candles...`;
         try {
-            const res = await fetch(/api/candles?symbol=${encodeURIComponent(currentSymbol)}&resolution=${tf});
+            const res = await fetch(`/api/candles?symbol=${encodeURIComponent(currentSymbol)}&resolution=${tf}`);
             const json = await res.json();
             if (json.status === "ok" && json.candles.length > 0) {
                 candleSeries.setData(json.candles);
@@ -224,7 +224,7 @@
                 }
                 sendUpdate();
             } else {
-                document.getElementById("modeLabel").innerText = ${currentSymbol} | డేటా రాలేదు;
+                document.getElementById("modeLabel").innerText = `${currentSymbol} | డేటా రాలేదు`;
             }
         } catch (err) {
             console.error("Candle load error:", err);
