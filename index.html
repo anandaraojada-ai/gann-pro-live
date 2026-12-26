@@ -328,7 +328,7 @@
 
     async function fetchChainForDropdown(idx, autoSelectLabel = null, autoApply = false) {
         try {
-            const res = await fetch(/api/option-chain/${idx});
+            const res = await fetch(`/api/option-chain/${idx}`);
             const json = await res.json();
             if (json.status === "ok") {
                 cachedChains[idx] = json;
