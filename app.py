@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 import json
 import math
 import os
@@ -78,7 +79,7 @@ def calculate_gann_levels(base_price: float, is_spot: bool = None):
 # --- HTML పేజీని ఓపెన్ చేయడం ---
 @app.get("/", response_class=HTMLResponse)
 async def get_home():
-    html_path = Path(__file__).parent / "index.html"
+    html_path = Path(_file_).parent / "index.html"
     with open(html_path, "r", encoding="utf-8") as f:
         return HTMLResponse(content=f.read())
 
@@ -123,14 +124,54 @@ async def get_option_chain(index_name: str):
     except Exception as e:
         return {"status": "error", "message": str(e), "spot": 0, "data": []}
 
+# --- కొత్తది: FYERS అసలైన క్యాండిల్స్ API (Historical + Live) ---
+@app.get("/api/candles")
+async def get_candles(symbol: str, resolution: str = "5"):
+    fyers = get_fyers_client()
+    if not fyers:
+        return {"status": "no_token", "candles": []}
+
+    today = datetime.date.today()
+    range_from = (today - datetime.timedelta(days=5)).strftime("%Y-%m-%d")
+    range_to = today.strftime("%Y-%m-%d")
+
+    try:
+        res = await asyncio.to_thread(
+            fyers.history,
+            data={
+                "symbol": symbol,
+                "resolution": resolution,
+                "date_format": "1",
+                "range_from": range_from,
+                "range_to": range_to,
+                "cont_flag": "1"
+            }
+        )
+        if res.get("s") == "ok" and "candles" in res:
+            formatted = []
+            for c in res["candles"]:
+                # FYERS format: [epoch_time, open, high, low, close, volume]
+                formatted.append({
+                    "time": c[0] + 19800,  # IST సమయం కోసం (+5:30)
+                    "open": c[1],
+                    "high": c[2],
+                    "low": c[3],
+                    "close": c[4],
+                    "volume": c[5]
+                })
+            return {"status": "ok", "candles": formatted}
+        return {"status": "error", "message": str(res), "candles": []}
+    except Exception as e:
+        return {"status": "error", "message": str(e), "candles": []}
+
 # --- రియల్-టైమ్ WEBSOCKET ---
 @app.websocket("/ws/gann")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
     base_price = 346.0
     index_name = "SENSEX"
-    selected_label = "OPTION"
-    is_spot = False
+    selected_label = "SPOT"
+    is_spot = True
 
     async def send_levels():
         levels, mode_label = calculate_gann_levels(base_price, is_spot=is_spot)
