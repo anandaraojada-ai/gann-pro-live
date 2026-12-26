@@ -51,7 +51,7 @@
 
 <!-- లాగిన్ స్క్రీన్ -->
 <div id="loginBox">
-    <h1>🔐 Gann Master Pro</h1>
+    <h1> Gann Master Pro</h1>
     <p style="text-align:center; color:#94a3b8; font-size:12px;">మీ పాస్‌వర్డ్ ఎంటర్ చేసి లాగిన్ అవ్వండి</p>
     <input type="password" id="passwordInput" placeholder="పాస్‌వర్డ్ (gann2026)" onkeydown="if(event.key==='Enter') login()">
     <button onclick="login()">Login</button>
@@ -61,8 +61,8 @@
 <!-- మెయిన్ యాప్ -->
 <div id="appBox" class="hidden" style="display:flex; flex-direction:column; height:100vh;">
     <div class="tabs">
-        <button class="tab-btn active" id="tabBtnChart" onclick="switchTab('chart')">📈 Gann Chart</button>
-        <button class="tab-btn" id="tabBtnOC" onclick="switchTab('oc')">📊 Option Chain Pro</button>
+        <button class="tab-btn active" id="tabBtnChart" onclick="switchTab('chart')"> Gann Chart</button>
+        <button class="tab-btn" id="tabBtnOC" onclick="switchTab('oc')"> Option Chain Pro</button>
     </div>
 
     <!-- TAB 1: BROKER-STYLE CHART -->
@@ -74,15 +74,20 @@
                 <option value="BANKNIFTY">BANKNIFTY</option>
             </select>
             <select id="strikeSelect" onchange="onStrikeChange()">
-                <option value="SPOT|0|1">Spot / Index</option>
+                <option value="SPOT|0|1|BSE:SENSEX-INDEX">Spot / Index</option>
             </select>
-            <input type="number" id="basePrice" value="346" step="0.05" title="Base Price" oninput="sendUpdate()">
+            <select id="tfSelect" onchange="loadRealCandles()">
+                <option value="1">1m</option>
+                <option value="5" selected>5m</option>
+                <option value="15">15m</option>
+            </select>
+            <input type="number" id="basePrice" value="0" step="0.05" title="Base Price" oninput="sendUpdate()">
             <button class="ind-btn active" id="btnGann" onclick="toggleGann()">Gann</button>
-            <button class="ind-btn active" id="btnOI" onclick="toggleOI()">OI</button>
+            <button class="ind-btn active" id="btnOI" onclick="toggleOI()">Vol</button>
             <span id="statusDot" class="status-dot">● LIVE</span>
         </div>
         <div id="chartContainer">
-            <div id="modeLabel">SENSEX | Loading...</div>
+            <div id="modeLabel">Loading real chart...</div>
         </div>
     </div>
 
@@ -95,9 +100,9 @@
                     <option value="BANKNIFTY">BANKNIFTY</option>
                     <option value="SENSEX">SENSEX</option>
                 </select>
-                <button onclick="loadOptionChain()" style="margin:0; width:auto; padding:10px 14px;">🔄 Refresh</button>
+                <button onclick="loadOptionChain()" style="margin:0; width:auto; padding:10px 14px;"> Refresh</button>
             </div>
-            <p style="font-size:11px; color:#94a3b8; margin-top:6px;">💡 ఏదైనా స్ట్రైక్ (CE/PE) మీద క్లిక్ చేస్తే నేరుగా Gann Chart లో ఓపెన్ అవుతుంది.</p>
+            <p style="font-size:11px; color:#94a3b8; margin-top:6px;"> ఏదైనా స్ట్రైక్ (CE/PE) మీద క్లిక్ చేస్తే నేరుగా Gann Chart లో ఓపెన్ అవుతుంది.</p>
             <div id="ocStatus" class="msg-box hidden"></div>
         </div>
 
@@ -122,6 +127,13 @@
     let cachedChains = {};
     let currentLabel = "SPOT";
     let currentIsSpot = true;
+    let currentSymbol = "BSE:SENSEX-INDEX";
+
+    const INDEX_SYMBOLS = {
+        "NIFTY": "NSE:NIFTY50-INDEX",
+        "BANKNIFTY": "NSE:NIFTYBANK-INDEX",
+        "SENSEX": "BSE:SENSEX-INDEX"
+    };
 
     async function login() {
         const pwd = document.getElementById("passwordInput").value;
@@ -184,35 +196,39 @@
             scaleMargins: { top: 0.75, bottom: 0 }
         });
 
-        generateSampleData(346);
-
         window.addEventListener("resize", () => {
             chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
         });
     }
 
-    function generateSampleData(base) {
-        const candles = [];
-        const oiData = [];
-        let time = Math.floor(Date.now() / 1000) - (40 * 300);
-        let prev = base;
+    async function loadRealCandles() {
+        if (!currentSymbol) return;
+        const tf = document.getElementById("tfSelect").value;
+        document.getElementById("modeLabel").innerText = ${currentSymbol} | Loading candles...;
+        try {
+            const res = await fetch(/api/candles?symbol=${encodeURIComponent(currentSymbol)}&resolution=${tf});
+            const json = await res.json();
+            if (json.status === "ok" && json.candles.length > 0) {
+                candleSeries.setData(json.candles);
+                const volData = json.candles.map(c => ({
+                    time: c.time,
+                    value: c.volume,
+                    color: c.close >= c.open ? "rgba(38,166,154,0.5)" : "rgba(239,83,80,0.5)"
+                }));
+                oiSeries.setData(volData);
+                chart.timeScale().fitContent();
 
-        for (let i = 0; i < 40; i++) {
-            const change = (Math.random() - 0.48) * (base * 0.005);
-            const open = prev;
-            const close = open + change;
-            const high = Math.max(open, close) + Math.random() * (base * 0.002);
-            const low = Math.min(open, close) - Math.random() * (base * 0.002);
-            candles.push({ time, open: +open.toFixed(2), high: +high.toFixed(2), low: +low.toFixed(2), close: +close.toFixed(2) });
-
-            const oiVal = Math.round((Math.random() - 0.45) * 40000);
-            oiData.push({ time, value: oiVal, color: oiVal >= 0 ? "#26a69a" : "#ef5350" });
-
-            prev = close;
-            time += 300;
+                const lastClose = json.candles[json.candles.length - 1].close;
+                if (parseFloat(document.getElementById("basePrice").value) <= 0) {
+                    document.getElementById("basePrice").value = lastClose;
+                }
+                sendUpdate();
+            } else {
+                document.getElementById("modeLabel").innerText = ${currentSymbol} | డేటా రాలేదు;
+            }
+        } catch (err) {
+            console.error("Candle load error:", err);
         }
-        candleSeries.setData(candles);
-        oiSeries.setData(oiData);
     }
 
     function drawGannLines(levels) {
@@ -274,7 +290,6 @@
 
     function sendUpdate() {
         const base = parseFloat(document.getElementById("basePrice").value) || 0;
-        if (candleSeries && base > 0) generateSampleData(base);
         if (!ws || ws.readyState !== WebSocket.OPEN) return;
         ws.send(JSON.stringify({
             index_name: document.getElementById("indexSelect").value,
@@ -284,19 +299,20 @@
         }));
     }
 
-    // --- స్ట్రైక్ డ్రాప్‌డౌన్ నింపడం ---
     function populateStrikeDropdown(idx, chainData, autoSelectLabel = null) {
         const select = document.getElementById("strikeSelect");
         if (!chainData || !chainData.data) return;
 
-        let html = `<option value="SPOT|${chainData.spot || 0}|1">Spot (${chainData.spot || '--'})</option>`;
+        const spotSym = INDEX_SYMBOLS[idx] || "BSE:SENSEX-INDEX";
+        let html = <option value="SPOT|${chainData.spot || 0}|1|${spotSym}">Spot (${chainData.spot || '--'})</option>;
         chainData.data.forEach(row => {
             if (!row.strike_price || row.strike_price <= 0) return;
             const otype = row.option_type || "";
             if (otype !== "CE" && otype !== "PE") return;
-            const label = `${row.strike_price} ${otype}`;
+            const label = ${row.strike_price} ${otype};
             const ltp = row.ltp || 0;
-            html += `<option value="${label}|${ltp}|0">${label} (₹${ltp})</option>`;
+            const sym = row.symbol || spotSym;
+            html += <option value="${label}|${ltp}|0|${sym}">${label} (₹${ltp})</option>;
         });
         select.innerHTML = html;
 
@@ -312,7 +328,7 @@
 
     async function fetchChainForDropdown(idx, autoSelectLabel = null, autoApply = false) {
         try {
-            const res = await fetch(`/api/option-chain/${idx}`);
+            const res = await fetch(/api/option-chain/${idx});
             const json = await res.json();
             if (json.status === "ok") {
                 cachedChains[idx] = json;
@@ -333,22 +349,23 @@
 
     function onStrikeChange() {
         const val = document.getElementById("strikeSelect").value;
-        const [label, priceStr, isSpotStr] = val.split("|");
+        const [label, priceStr, isSpotStr, sym] = val.split("|");
         const price = parseFloat(priceStr) || 0;
         currentLabel = label;
         currentIsSpot = (isSpotStr === "1");
+        currentSymbol = sym || INDEX_SYMBOLS[document.getElementById("indexSelect").value];
         if (price > 0) {
             document.getElementById("basePrice").value = price;
         }
-        sendUpdate();
+        loadRealCandles();
     }
 
-    // --- Option Chain లో స్ట్రైక్ మీద క్లిక్ చేసినప్పుడు Gann Chart ఓపెన్ చేయడం ---
-    function openInGannChart(idx, strike, otype, ltp) {
-        const label = `${strike} ${otype}`;
+    function openInGannChart(idx, strike, otype, ltp, sym) {
+        const label = ${strike} ${otype};
         document.getElementById("indexSelect").value = idx;
         currentLabel = label;
         currentIsSpot = false;
+        currentSymbol = sym || INDEX_SYMBOLS[idx];
         document.getElementById("basePrice").value = ltp > 0 ? ltp : 100;
 
         if (cachedChains[idx]) {
@@ -358,7 +375,7 @@
         }
 
         switchTab('chart');
-        sendUpdate();
+        loadRealCandles();
     }
 
     async function loadOptionChain() {
@@ -370,7 +387,7 @@
         tbody.innerHTML = "";
 
         try {
-            const res = await fetch(`/api/option-chain/${idx}`);
+            const res = await fetch(/api/option-chain/${idx});
             const json = await res.json();
             if (json.status === "ok") {
                 cachedChains[idx] = json;
@@ -378,14 +395,15 @@
                     populateStrikeDropdown(idx, json, currentLabel);
                 }
                 statusBox.classList.add("hidden");
-                document.getElementById("ocSpot").innerText = `${idx} Spot: ${json.spot}`;
+                document.getElementById("ocSpot").innerText = ${idx} Spot: ${json.spot};
                 let rowsHtml = "";
                 json.data.forEach(row => {
                     if (!row.strike_price || row.strike_price <= 0) return;
                     const otype = row.option_type || "";
                     const cls = otype === "CE" ? "ce" : (otype === "PE" ? "pe" : "");
                     const ltp = row.ltp || 0;
-                    rowsHtml += `<tr class="clickable-row" onclick="openInGannChart('${idx}', ${row.strike_price}, '${otype}', ${ltp})">
+                    const sym = row.symbol || "";
+                    rowsHtml += `<tr class="clickable-row" onclick="openInGannChart('${idx}', ${row.strike_price}, '${otype}', ${ltp}, '${sym}')">
                         <td style="font-weight:bold;">${row.strike_price}</td>
                         <td class="${cls}">${otype}</td>
                         <td>${ltp}</td>
