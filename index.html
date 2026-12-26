@@ -387,10 +387,10 @@
             steps.forEach(step => {
                 const resPrice = Math.pow(root + step, 2);
                 const supPrice = root - step > 0 ? Math.pow(root - step, 2) : 0;
-                const deg = step === 0.5 ? "90°" : ${step * 180}°;
-                levels.push({ price: Number(resPrice.toFixed(2)), type: RES ${deg} });
+                const deg = step === 0.5 ? "90°" : `${step * 180}°`;
+                levels.push({ price: Number(resPrice.toFixed(2)), type: `RES ${deg}` });
                 if (supPrice > 0) {
-                    levels.push({ price: Number(supPrice.toFixed(2)), type: SUP ${deg} });
+                    levels.push({ price: Number(supPrice.toFixed(2)), type: `SUP ${deg}` });
                 }
             });
             return levels;
@@ -462,7 +462,7 @@
 
             const idx = document.getElementById("indexSelect").value;
             const modeStr = currentIsSpot ? "SPOT (0.5 Step ON)" : "OPTION CHART (0.5 Step OFF)";
-            document.getElementById("modeText").innerText = ${idx} ${currentLabel} | ${modeStr};
+            document.getElementById("modeText").innerText = `${idx} ${currentLabel} | ${modeStr}`;
 
             const levels = calculateGannLevels(base, currentIsSpot);
             drawGannLines(levels);
@@ -540,13 +540,13 @@
                     if (r.option_type === "CE") totalCeChg += (r.oich || 0);
                     else if (r.option_type === "PE") totalPeChg += (r.oich || 0);
                 });
-                banner.innerText = CE Chg OI: ${totalCeChg} | PE Chg OI: ${totalPeChg};
+                banner.innerText = `CE Chg OI: ${totalCeChg} | PE Chg OI: ${totalPeChg}`;
             } else {
                 const row = chain.data.find(r => r.symbol === currentSymbol);
                 if (row) {
                     const oi = row.oi || 0;
                     const oich = row.oich || 0;
-                    banner.innerText = OI: ${oi} | Chg OI: ${oich};
+                    banner.innerText = `OI: ${oi} | Chg OI: ${oich}`;
                     if (lastCandles.length > 0) {
                         const lastTime = lastCandles[lastCandles.length - 1].time;
                         if (!liveOiHistory[currentSymbol]) liveOiHistory[currentSymbol] = {};
@@ -562,7 +562,7 @@
             oiPollTimer = setInterval(async () => {
                 const idx = document.getElementById("indexSelect").value;
                 try {
-                    const res = await fetch(/api/option-chain/${idx});
+                    const res = await fetch(`/api/option-chain/${idx}`);
                     const json = await res.json();
                     if (json.status === "ok") {
                         cachedChains[idx] = json;
@@ -574,7 +574,7 @@
 
         async function refreshChart() {
             const idx = document.getElementById("indexSelect").value;
-            document.getElementById("modeText").innerText = ${idx} ${currentLabel} | రిఫ్రెష్ అవుతోంది...;
+            document.getElementById("modeText").innerText = `${idx} ${currentLabel} | రిఫ్రెష్ అవుతోంది...`;
             await fetchChainForDropdown(idx, currentLabel, false);
             await loadRealCandles();
         }
@@ -583,9 +583,9 @@
             if (!currentSymbol) return;
             const tf = document.getElementById("tfSelect").value;
             const idx = document.getElementById("indexSelect").value;
-            document.getElementById("modeText").innerText = ${currentSymbol} | Loading candles...;
+            document.getElementById("modeText").innerText = `${currentSymbol} | Loading candles...`;
             try {
-                const res = await fetch(/api/candles?symbol=${encodeURIComponent(currentSymbol)}&resolution=${tf});
+                const res = await fetch(`/api/candles?symbol=${encodeURIComponent(currentSymbol)}&resolution=${tf}`);
                 const json = await res.json();
                 if (json.status === "ok" && json.candles.length > 0) {
                     lastCandles = json.candles;
@@ -599,7 +599,7 @@
                     drawPivotLines();
                     updateLiveOiBanner(idx);
                 } else {
-                    document.getElementById("modeText").innerText = ${currentSymbol} | డేటా రాలేదు;
+                    document.getElementById("modeText").innerText = `${currentSymbol} | డేటా రాలేదు`;
                 }
             } catch (err) {
                 console.error("Candle load error:", err);
@@ -609,7 +609,7 @@
         function populateStrikeDropdown(idx, chainData, autoSelectLabel = null) {
             const sel = document.getElementById("strikeSelect");
             const spotSym = INDEX_SYMBOLS[idx];
-            let html = <option value="SPOT|${chainData.spot || 0}|1|${spotSym}">Spot (${chainData.spot || '--'})</option>;
+            let html = `<option value="SPOT|${chainData.spot || 0}|1|${spotSym}">Spot (${chainData.spot || '--'})</option>`;
 
             if (chainData && chainData.data) {
                 chainData.data.forEach(row => {
@@ -617,8 +617,8 @@
                     const otype = row.option_type || "";
                     const ltp = row.ltp || 0;
                     const sym = row.symbol || "";
-                    const label = ${row.strike_price} ${otype};
-                    html += <option value="${label}|${ltp}|0|${sym}">${label} (₹${ltp})</option>;
+                    const label = `${row.strike_price} ${otype}`;
+                    html += `<option value="${label}|${ltp}|0|${sym}">${label} (₹${ltp})</option>`;
                 });
             }
             sel.innerHTML = html;
@@ -635,7 +635,7 @@
 
         async function fetchChainForDropdown(idx, autoSelectLabel = null, autoApply = false) {
             try {
-                const res = await fetch(/api/option-chain/${idx});
+                const res = await fetch(`/api/option-chain/${idx}`);
                 const json = await res.json();
                 if (json.status === "ok") {
                     cachedChains[idx] = json;
@@ -654,7 +654,7 @@
             currentSymbol = INDEX_SYMBOLS[idx];
             currentIsSpot = true;
             currentLabel = "SPOT";
-            document.getElementById("modeText").innerText = ${idx} SPOT | లోడ్ అవుతోంది...;
+            document.getElementById("modeText").innerText = `${idx} SPOT | లోడ్ అవుతోంది...`;
             await fetchChainForDropdown(idx, "SPOT", false);
             await loadRealCandles();
         }
@@ -675,7 +675,7 @@
         }
 
         function openInGannChart(idx, strike, otype, ltp, sym) {
-            const label = ${strike} ${otype};
+            const label = `${strike} ${otype}`;
             document.getElementById("indexSelect").value = idx;
             currentLabel = label;
             currentIsSpot = false;
@@ -800,13 +800,13 @@
             const cePct = maxCe.oi > 0 ? ((secCe.oi / maxCe.oi) * 100).toFixed(1) : "0.0";
             let resStatus = "Strong";
             if (secCe.oi >= maxCe.oi * 0.75) {
-                resStatus = secCe.s < maxCe.s ? WTB (${cePct}%) : WTT (${cePct}%);
+                resStatus = secCe.s < maxCe.s ? `WTB (${cePct}%)` : `WTT (${cePct}%)`;
             }
 
             const pePct = maxPe.oi > 0 ? ((secPe.oi / maxPe.oi) * 100).toFixed(1) : "0.0";
             let supStatus = "Strong";
             if (secPe.oi >= maxPe.oi * 0.75) {
-                supStatus = secPe.s < maxPe.s ? WTB (${pePct}%) : WTT (${pePct}%);
+                supStatus = secPe.s < maxPe.s ? `WTB (${pePct}%)` : `WTT (${pePct}%)`;
             }
 
             let bias = "Sideways / Range Bound";
@@ -816,16 +816,16 @@
             else if (supStatus.startsWith("WTB")) bias = "Bearish Bias (Sup WTB)";
 
             let signal = "WAIT / NO TRADE (వేచి ఉండండి)";
-            let desc = PCR (${pcrStr}) మరియు OI డేటా మిశ్రమంగా ఉన్నాయి. Support (${maxPe.s}) లేదా Resistance (${maxCe.s}) వద్ద క్లియర్ బ్రేక్‌అవుట్ లేదా రివర్సల్ వచ్చే వరకు వేచి ఉండటం మంచిది.;
+            let desc = `PCR (${pcrStr}) మరియు OI డేటా మిశ్రమంగా ఉన్నాయి. Support (${maxPe.s}) లేదా Resistance (${maxCe.s}) వద్ద క్లియర్ బ్రేక్‌అవుట్ లేదా రివర్సల్ వచ్చే వరకు వేచి ఉండటం మంచిది.`;
             if (pcr >= 1.15 && (resStatus.startsWith("WTT") || supStatus === "Strong")) {
                 signal = " BULLISH (అప్-ట్రెండ్ బలం ఉంది)";
-                desc = PCR (${pcrStr}) 1.15 కంటే ఎక్కువగా ఉండి, Support (${maxPe.s}) బలంగా ఉంది. Gann లేదా 1-min Order Block పుల్‌బ్యాక్ దగ్గర Call (CE) అవకాశాలను పరిశీలించండి.;
+                desc = `PCR (${pcrStr}) 1.15 కంటే ఎక్కువగా ఉండి, Support (${maxPe.s}) బలంగా ఉంది. Gann లేదా 1-min Order Block పుల్‌బ్యాక్ దగ్గర Call (CE) అవకాశాలను పరిశీలించండి.`;
             } else if (pcr <= 0.85 && (supStatus.startsWith("WTB") || resStatus === "Strong")) {
                 signal = " BEARISH (డౌన్-ట్రెండ్ బలం ఉంది)";
-                desc = PCR (${pcrStr}) 0.85 కంటే తక్కువగా ఉండి, Resistance (${maxCe.s}) బలంగా ఉంది. Resistance దగ్గర రిజెక్షన్ లేదా బ్రేక్‌డౌన్ వస్తే Put (PE) అవకాశాలను పరిశీలించండి.;
+                desc = `PCR (${pcrStr}) 0.85 కంటే తక్కువగా ఉండి, Resistance (${maxCe.s}) బలంగా ఉంది. Resistance దగ్గర రిజెక్షన్ లేదా బ్రేక్‌డౌన్ వస్తే Put (PE) అవకాశాలను పరిశీలించండి.`;
             }
 
-            document.getElementById("recSignal").innerText = ${signal} | ATM: ${idx} ${atm};
+            document.getElementById("recSignal").innerText = `${signal} | ATM: ${idx} ${atm}`;
             document.getElementById("recDesc").innerText = desc;
 
             document.getElementById("cardAtm").innerText = atm;
@@ -833,15 +833,15 @@
             document.getElementById("cardRes").innerText = maxCe.s;
             document.getElementById("cardSup").innerText = maxPe.s;
 
-            document.getElementById("aocResTitle").innerText = Resistance (Max CE OI): ${maxCe.s};
-            document.getElementById("aocResStatus").innerText = స్థితి: ${resStatus};
-            document.getElementById("aocResSec").innerText = రెండవ Max CE OI: ${secCe.s} (${cePct}%);
+            document.getElementById("aocResTitle").innerText = `Resistance (Max CE OI): ${maxCe.s}`;
+            document.getElementById("aocResStatus").innerText = `స్థితి: ${resStatus}`;
+            document.getElementById("aocResSec").innerText = `రెండవ Max CE OI: ${secCe.s} (${cePct}%)`;
 
-            document.getElementById("aocSupTitle").innerText = Support (Max PE OI): ${maxPe.s};
-            document.getElementById("aocSupStatus").innerText = స్థితి: ${supStatus};
-            document.getElementById("aocSupSec").innerText = రెండవ Max PE OI: ${secPe.s} (${pePct}%);
+            document.getElementById("aocSupTitle").innerText = `Support (Max PE OI): ${maxPe.s}`;
+            document.getElementById("aocSupStatus").innerText = `స్థితి: ${supStatus}`;
+            document.getElementById("aocSupSec").innerText = `రెండవ Max PE OI: ${secPe.s} (${pePct}%)`;
 
-            document.getElementById("aocBias").innerText = AOC Market Bias: ${bias};
+            document.getElementById("aocBias").innerText = `AOC Market Bias: ${bias}`;
 
             const callOIs = strikes.map(s => byStrike[s].ce);
             const putOIs = strikes.map(s => byStrike[s].pe);
@@ -869,7 +869,7 @@
             tbody.innerHTML = "";
 
             try {
-                const res = await fetch(/api/option-chain/${idx});
+                const res = await fetch(`/api/option-chain/${idx}`);
                 const json = await res.json();
                 if (json.status === "ok") {
                     cachedChains[idx] = json;
@@ -877,7 +877,7 @@
                         populateStrikeDropdown(idx, json, currentLabel);
                     }
                     statusBox.classList.add("hidden");
-                    document.getElementById("ocSpot").innerText = ${idx} Spot: ${json.spot};
+                    document.getElementById("ocSpot").innerText = `${idx} Spot: ${json.spot}`;
 
                     const { maxCeStrike, maxPeStrike } = computeAOCAndSummary(idx, json);
 
