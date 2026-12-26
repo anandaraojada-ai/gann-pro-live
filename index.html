@@ -107,17 +107,15 @@
 </head>
 <body>
 
-    <!-- 1. రంగురంగుల లాగిన్ స్క్రీన్ -->
     <div id="loginBox">
         <h1>Gann AOC విద్యాలయం</h1>
         <p class="login-sub">Live Chart, Gann, Pivot, DEX/GEX & AOC | విద్య & విశ్లేషణ</p>
         <input type="password" id="pwd" placeholder="పాస్‌వర్డ్ ఎంటర్ చేయండి">
-        <button onclick="login()">Login</button>
+        <button id="loginBtn" onclick="login()">Login</button>
         <p id="err" style="color:#f87171; font-size:12px; margin-top:8px; text-align:center;"></p>
         <p class="login-badge">● Live Learning & Market Analysis Platform</p>
     </div>
 
-    <!-- 2. మెయిన్ యాప్ -->
     <div id="app" class="hidden" style="display:flex; flex-direction:column; height:100vh;">
         <div class="tabs">
             <button class="tab-btn active" id="tabChartBtn" onclick="switchTab('chart')">Gann Chart</button>
@@ -125,7 +123,6 @@
             <button class="tab-btn" id="tabLearnBtn" onclick="switchTab('learn')">విద్య (Learn)</button>
         </div>
 
-        <!-- ట్యాబ్ 1: Gann చార్ట్ -->
         <div id="chartTab" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
             <div class="topbar">
                 <select id="indexSelect" onchange="onChartIndexChange()">
@@ -156,7 +153,6 @@
             <div id="chartContainer"></div>
         </div>
 
-        <!-- ట్యాబ్ 2: Option Chain Pro + AOC + GEX + DEX -->
         <div id="ocTab" class="hidden">
             <div class="oc-controls">
                 <select id="ocIndex" onchange="loadOptionChain()">
@@ -241,7 +237,6 @@
             </table>
         </div>
 
-        <!-- ట్యాబ్ 3: విద్య (Learn) - భవిష్యత్తులో మరిన్ని పాఠాలు యాడ్ చేసుకోవచ్చు -->
         <div id="learnTab" class="hidden">
             <h2 style="text-align:center; color:#38bdf8; margin-bottom:14px; font-size:18px;">Gann AOC విద్యాలయం — నేర్చుకునే అంశాలు</h2>
             <div class="edu-grid">
@@ -392,10 +387,10 @@
             steps.forEach(step => {
                 const resPrice = Math.pow(root + step, 2);
                 const supPrice = root - step > 0 ? Math.pow(root - step, 2) : 0;
-                const deg = step === 0.5 ? "90°" : `${step * 180}°`;
-                levels.push({ price: Number(resPrice.toFixed(2)), type: `RES ${deg}` });
+                const deg = step === 0.5 ? "90°" : ${step * 180}°;
+                levels.push({ price: Number(resPrice.toFixed(2)), type: RES ${deg} });
                 if (supPrice > 0) {
-                    levels.push({ price: Number(supPrice.toFixed(2)), type: `SUP ${deg}` });
+                    levels.push({ price: Number(supPrice.toFixed(2)), type: SUP ${deg} });
                 }
             });
             return levels;
@@ -467,7 +462,7 @@
 
             const idx = document.getElementById("indexSelect").value;
             const modeStr = currentIsSpot ? "SPOT (0.5 Step ON)" : "OPTION CHART (0.5 Step OFF)";
-            document.getElementById("modeText").innerText = `${idx} ${currentLabel} | ${modeStr}`;
+            document.getElementById("modeText").innerText = ${idx} ${currentLabel} | ${modeStr};
 
             const levels = calculateGannLevels(base, currentIsSpot);
             drawGannLines(levels);
@@ -543,3 +538,376 @@
                 let totalCeChg = 0, totalPeChg = 0;
                 chain.data.forEach(r => {
                     if (r.option_type === "CE") totalCeChg += (r.oich || 0);
+                    else if (r.option_type === "PE") totalPeChg += (r.oich || 0);
+                });
+                banner.innerText = CE Chg OI: ${totalCeChg} | PE Chg OI: ${totalPeChg};
+            } else {
+                const row = chain.data.find(r => r.symbol === currentSymbol);
+                if (row) {
+                    const oi = row.oi || 0;
+                    const oich = row.oich || 0;
+                    banner.innerText = OI: ${oi} | Chg OI: ${oich};
+                    if (lastCandles.length > 0) {
+                        const lastTime = lastCandles[lastCandles.length - 1].time;
+                        if (!liveOiHistory[currentSymbol]) liveOiHistory[currentSymbol] = {};
+                        liveOiHistory[currentSymbol][lastTime] = oich;
+                        updateVolAndOiSeries();
+                    }
+                }
+            }
+        }
+
+        function startLiveOiPolling() {
+            if (oiPollTimer) clearInterval(oiPollTimer);
+            oiPollTimer = setInterval(async () => {
+                const idx = document.getElementById("indexSelect").value;
+                try {
+                    const res = await fetch(/api/option-chain/${idx});
+                    const json = await res.json();
+                    if (json.status === "ok") {
+                        cachedChains[idx] = json;
+                        updateLiveOiBanner(idx);
+                    }
+                } catch (e) {}
+            }, 15000);
+        }
+
+        async function refreshChart() {
+            const idx = document.getElementById("indexSelect").value;
+            document.getElementById("modeText").innerText = ${idx} ${currentLabel} | రిఫ్రెష్ అవుతోంది...;
+            await fetchChainForDropdown(idx, currentLabel, false);
+            await loadRealCandles();
+        }
+
+        async function loadRealCandles() {
+            if (!currentSymbol) return;
+            const tf = document.getElementById("tfSelect").value;
+            const idx = document.getElementById("indexSelect").value;
+            document.getElementById("modeText").innerText = ${currentSymbol} | Loading candles...;
+            try {
+                const res = await fetch(/api/candles?symbol=${encodeURIComponent(currentSymbol)}&resolution=${tf});
+                const json = await res.json();
+                if (json.status === "ok" && json.candles.length > 0) {
+                    lastCandles = json.candles;
+                    candleSeries.setData(lastCandles);
+                    updateVolAndOiSeries();
+                    chart.timeScale().fitContent();
+
+                    const lastClose = lastCandles[lastCandles.length - 1].close;
+                    document.getElementById("basePrice").value = lastClose;
+                    updateGannLevelsLocal();
+                    drawPivotLines();
+                    updateLiveOiBanner(idx);
+                } else {
+                    document.getElementById("modeText").innerText = ${currentSymbol} | డేటా రాలేదు;
+                }
+            } catch (err) {
+                console.error("Candle load error:", err);
+            }
+        }
+
+        function populateStrikeDropdown(idx, chainData, autoSelectLabel = null) {
+            const sel = document.getElementById("strikeSelect");
+            const spotSym = INDEX_SYMBOLS[idx];
+            let html = <option value="SPOT|${chainData.spot || 0}|1|${spotSym}">Spot (${chainData.spot || '--'})</option>;
+
+            if (chainData && chainData.data) {
+                chainData.data.forEach(row => {
+                    if (!row.strike_price || row.strike_price <= 0) return;
+                    const otype = row.option_type || "";
+                    const ltp = row.ltp || 0;
+                    const sym = row.symbol || "";
+                    const label = ${row.strike_price} ${otype};
+                    html += <option value="${label}|${ltp}|0|${sym}">${label} (₹${ltp})</option>;
+                });
+            }
+            sel.innerHTML = html;
+
+            if (autoSelectLabel) {
+                for (let i = 0; i < sel.options.length; i++) {
+                    if (sel.options[i].value.startsWith(autoSelectLabel + "|")) {
+                        sel.selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+        }
+
+        async function fetchChainForDropdown(idx, autoSelectLabel = null, autoApply = false) {
+            try {
+                const res = await fetch(/api/option-chain/${idx});
+                const json = await res.json();
+                if (json.status === "ok") {
+                    cachedChains[idx] = json;
+                    populateStrikeDropdown(idx, json, autoSelectLabel);
+                    if (autoApply) {
+                        await onStrikeChange();
+                    }
+                }
+            } catch (err) {
+                console.error("Dropdown load error:", err);
+            }
+        }
+
+        async function onChartIndexChange() {
+            const idx = document.getElementById("indexSelect").value;
+            currentSymbol = INDEX_SYMBOLS[idx];
+            currentIsSpot = true;
+            currentLabel = "SPOT";
+            document.getElementById("modeText").innerText = ${idx} SPOT | లోడ్ అవుతోంది...;
+            await fetchChainForDropdown(idx, "SPOT", false);
+            await loadRealCandles();
+        }
+
+        async function onStrikeChange() {
+            const val = document.getElementById("strikeSelect").value;
+            const parts = val.split("|");
+            currentLabel = parts[0];
+            const price = parseFloat(parts[1]) || 0;
+            currentIsSpot = parts[2] === "1";
+            currentSymbol = parts[3] || INDEX_SYMBOLS[document.getElementById("indexSelect").value];
+
+            if (price > 0) {
+                document.getElementById("basePrice").value = price;
+                updateGannLevelsLocal();
+            }
+            await loadRealCandles();
+        }
+
+        function openInGannChart(idx, strike, otype, ltp, sym) {
+            const label = ${strike} ${otype};
+            document.getElementById("indexSelect").value = idx;
+            currentLabel = label;
+            currentIsSpot = false;
+            currentSymbol = sym || INDEX_SYMBOLS[idx];
+            document.getElementById("basePrice").value = ltp > 0 ? ltp : 100;
+
+            if (cachedChains[idx]) {
+                populateStrikeDropdown(idx, cachedChains[idx], label);
+            } else {
+                fetchChainForDropdown(idx, label, false);
+            }
+
+            switchTab('chart');
+            loadRealCandles();
+        }
+
+        function renderCharts(strikes, callOIs, putOIs, gexValues, dexValues) {
+            const oiCtx = document.getElementById("oiBarChart").getContext("2d");
+            if (oiChartInstance) oiChartInstance.destroy();
+            oiChartInstance = new Chart(oiCtx, {
+                type: 'bar',
+                data: {
+                    labels: strikes,
+                    datasets: [
+                        { label: 'Call OI', data: callOIs, backgroundColor: '#f87171' },
+                        { label: 'Put OI', data: putOIs, backgroundColor: '#4ade80' }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#e2e8f0' } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 9 } } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 9 } } }
+                    }
+                }
+            });
+
+            const gexCtx = document.getElementById("gexBarChart").getContext("2d");
+            if (gexChartInstance) gexChartInstance.destroy();
+            gexChartInstance = new Chart(gexCtx, {
+                type: 'bar',
+                data: {
+                    labels: strikes,
+                    datasets: [{
+                        label: 'GEX Proxy (Put OI - Call OI)',
+                        data: gexValues,
+                        backgroundColor: gexValues.map(v => v >= 0 ? '#4ade80' : '#f87171')
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#e2e8f0' } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 9 } } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 9 } } }
+                    }
+                }
+            });
+
+            const dexCtx = document.getElementById("dexBarChart").getContext("2d");
+            if (dexChartInstance) dexChartInstance.destroy();
+            dexChartInstance = new Chart(dexCtx, {
+                type: 'bar',
+                data: {
+                    labels: strikes,
+                    datasets: [{
+                        label: 'Net DEX Proxy',
+                        data: dexValues,
+                        backgroundColor: dexValues.map(v => v >= 0 ? '#38bdf8' : '#f97316')
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#e2e8f0' } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 9 } } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 9 } } }
+                    }
+                }
+            });
+        }
+
+        function computeAOCAndSummary(idx, json) {
+            const spot = parseFloat(json.spot) || 0;
+            const byStrike = {};
+            let totalCE = 0, totalPE = 0;
+
+            json.data.forEach(row => {
+                const sp = row.strike_price;
+                if (!sp || sp <= 0) return;
+                if (!byStrike[sp]) byStrike[sp] = { ce: 0, pe: 0 };
+                const oi = row.oi || 0;
+                if (row.option_type === "CE") {
+                    byStrike[sp].ce += oi;
+                    totalCE += oi;
+                } else if (row.option_type === "PE") {
+                    byStrike[sp].pe += oi;
+                    totalPE += oi;
+                }
+            });
+
+            const strikes = Object.keys(byStrike).map(Number).sort((a, b) => a - b);
+            if (strikes.length === 0) return { maxCeStrike: 0, maxPeStrike: 0 };
+
+            let atm = strikes[0];
+            strikes.forEach(s => {
+                if (Math.abs(s - spot) < Math.abs(atm - spot)) atm = s;
+            });
+
+            const pcr = totalCE > 0 ? totalPE / totalCE : 0;
+            const pcrStr = pcr.toFixed(2);
+
+            const ceSorted = strikes.map(s => ({ s, oi: byStrike[s].ce })).sort((a, b) => b.oi - a.oi);
+            const peSorted = strikes.map(s => ({ s, oi: byStrike[s].pe })).sort((a, b) => b.oi - a.oi);
+
+            const maxCe = ceSorted[0] || { s: 0, oi: 0 };
+            const secCe = ceSorted[1] || { s: 0, oi: 0 };
+            const maxPe = peSorted[0] || { s: 0, oi: 0 };
+            const secPe = peSorted[1] || { s: 0, oi: 0 };
+
+            const cePct = maxCe.oi > 0 ? ((secCe.oi / maxCe.oi) * 100).toFixed(1) : "0.0";
+            let resStatus = "Strong";
+            if (secCe.oi >= maxCe.oi * 0.75) {
+                resStatus = secCe.s < maxCe.s ? WTB (${cePct}%) : WTT (${cePct}%);
+            }
+
+            const pePct = maxPe.oi > 0 ? ((secPe.oi / maxPe.oi) * 100).toFixed(1) : "0.0";
+            let supStatus = "Strong";
+            if (secPe.oi >= maxPe.oi * 0.75) {
+                supStatus = secPe.s < maxPe.s ? WTB (${pePct}%) : WTT (${pePct}%);
+            }
+
+            let bias = "Sideways / Range Bound";
+            if (resStatus.startsWith("WTB") && supStatus.startsWith("WTB")) bias = "Strong Bearish Shift (Both WTB)";
+            else if (resStatus.startsWith("WTT") && supStatus.startsWith("WTT")) bias = "Strong Bullish Shift (Both WTT)";
+            else if (resStatus.startsWith("WTT")) bias = "Bullish Bias (Res WTT)";
+            else if (supStatus.startsWith("WTB")) bias = "Bearish Bias (Sup WTB)";
+
+            let signal = "WAIT / NO TRADE (వేచి ఉండండి)";
+            let desc = PCR (${pcrStr}) మరియు OI డేటా మిశ్రమంగా ఉన్నాయి. Support (${maxPe.s}) లేదా Resistance (${maxCe.s}) వద్ద క్లియర్ బ్రేక్‌అవుట్ లేదా రివర్సల్ వచ్చే వరకు వేచి ఉండటం మంచిది.;
+            if (pcr >= 1.15 && (resStatus.startsWith("WTT") || supStatus === "Strong")) {
+                signal = " BULLISH (అప్-ట్రెండ్ బలం ఉంది)";
+                desc = PCR (${pcrStr}) 1.15 కంటే ఎక్కువగా ఉండి, Support (${maxPe.s}) బలంగా ఉంది. Gann లేదా 1-min Order Block పుల్‌బ్యాక్ దగ్గర Call (CE) అవకాశాలను పరిశీలించండి.;
+            } else if (pcr <= 0.85 && (supStatus.startsWith("WTB") || resStatus === "Strong")) {
+                signal = " BEARISH (డౌన్-ట్రెండ్ బలం ఉంది)";
+                desc = PCR (${pcrStr}) 0.85 కంటే తక్కువగా ఉండి, Resistance (${maxCe.s}) బలంగా ఉంది. Resistance దగ్గర రిజెక్షన్ లేదా బ్రేక్‌డౌన్ వస్తే Put (PE) అవకాశాలను పరిశీలించండి.;
+            }
+
+            document.getElementById("recSignal").innerText = ${signal} | ATM: ${idx} ${atm};
+            document.getElementById("recDesc").innerText = desc;
+
+            document.getElementById("cardAtm").innerText = atm;
+            document.getElementById("cardPcr").innerText = pcrStr;
+            document.getElementById("cardRes").innerText = maxCe.s;
+            document.getElementById("cardSup").innerText = maxPe.s;
+
+            document.getElementById("aocResTitle").innerText = Resistance (Max CE OI): ${maxCe.s};
+            document.getElementById("aocResStatus").innerText = స్థితి: ${resStatus};
+            document.getElementById("aocResSec").innerText = రెండవ Max CE OI: ${secCe.s} (${cePct}%);
+
+            document.getElementById("aocSupTitle").innerText = Support (Max PE OI): ${maxPe.s};
+            document.getElementById("aocSupStatus").innerText = స్థితి: ${supStatus};
+            document.getElementById("aocSupSec").innerText = రెండవ Max PE OI: ${secPe.s} (${pePct}%);
+
+            document.getElementById("aocBias").innerText = AOC Market Bias: ${bias};
+
+            const callOIs = strikes.map(s => byStrike[s].ce);
+            const putOIs = strikes.map(s => byStrike[s].pe);
+            const gexValues = strikes.map(s => byStrike[s].pe - byStrike[s].ce);
+
+            const range = Math.max(spot * 0.02, 200);
+            const dexValues = strikes.map(s => {
+                const diff = (spot - s) / range;
+                const callDelta = Math.max(0.05, Math.min(0.95, 0.5 + diff * 0.45));
+                const putDelta = callDelta - 1;
+                return Math.round((byStrike[s].pe * Math.abs(putDelta)) - (byStrike[s].ce * callDelta));
+            });
+
+            renderCharts(strikes, callOIs, putOIs, gexValues, dexValues);
+
+            return { maxCeStrike: maxCe.s, maxPeStrike: maxPe.s };
+        }
+
+        async function loadOptionChain() {
+            const idx = document.getElementById("ocIndex").value;
+            const statusBox = document.getElementById("ocStatus");
+            const tbody = document.getElementById("ocBody");
+            statusBox.classList.remove("hidden");
+            statusBox.innerText = "లోడ్ అవుతోంది...";
+            tbody.innerHTML = "";
+
+            try {
+                const res = await fetch(/api/option-chain/${idx});
+                const json = await res.json();
+                if (json.status === "ok") {
+                    cachedChains[idx] = json;
+                    if (document.getElementById("indexSelect").value === idx) {
+                        populateStrikeDropdown(idx, json, currentLabel);
+                    }
+                    statusBox.classList.add("hidden");
+                    document.getElementById("ocSpot").innerText = ${idx} Spot: ${json.spot};
+
+                    const { maxCeStrike, maxPeStrike } = computeAOCAndSummary(idx, json);
+
+                    let rowsHtml = "";
+                    json.data.forEach(row => {
+                        if (!row.strike_price || row.strike_price <= 0) return;
+                        const otype = row.option_type || "";
+                        const cls = otype === "CE" ? "ce" : (otype === "PE" ? "pe" : "");
+                        const ltp = row.ltp || 0;
+                        const sym = row.symbol || "";
+                        let rowCls = "clickable-row";
+                        if (otype === "CE" && row.strike_price === maxCeStrike) rowCls += " high-ce";
+                        if (otype === "PE" && row.strike_price === maxPeStrike) rowCls += " high-pe";
+
+                        rowsHtml += `<tr class="${rowCls}" onclick="openInGannChart('${idx}', ${row.strike_price}, '${otype}', ${ltp}, '${sym}')">
+                            <td style="font-weight:bold;">${row.strike_price}</td>
+                            <td class="${cls}">${otype}</td>
+                            <td>${ltp}</td>
+                            <td>${row.oi || 0}</td>
+                            <td>${row.oich || 0}</td>
+                        </tr>`;
+                    });
+                    tbody.innerHTML = rowsHtml;
+                } else {
+                    statusBox.innerText = json.message || "డేటా రాలేదు. FYERS టోకెన్ చెక్ చేయండి.";
+                }
+            } catch (err) {
+                statusBox.innerText = "కనెక్షన్ ఎర్రర్: " + err;
+            }
+        }
+    </script>
+</body>
+</html>
