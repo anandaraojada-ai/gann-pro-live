@@ -3,51 +3,74 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gann Master Pro & AOC Option Chain</title>
+    <title>Gann AOC విద్యాలయం</title>
     <link rel="icon" href="data:,">
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
-        body { background-color: #0b0e14; color: #e2e8f0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        body {
+            background: radial-gradient(circle at top left, #1e1b4b 0%, #0b0e14 45%, #064e3b 100%);
+            color: #e2e8f0; height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+        }
         .hidden { display: none !important; }
 
-        /* లాగిన్ స్క్రీన్ */
-        #loginBox { max-width: 350px; margin: 80px auto; background: #151a23; border: 1px solid #262e3d; border-radius: 12px; padding: 24px; }
-        #loginBox h1 { font-size: 20px; color: #38bdf8; text-align: center; margin-bottom: 10px; }
-        input, select, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; }
-        button { background: #0284c7; border: none; font-weight: bold; cursor: pointer; }
-        button:hover { background: #0369a1; }
+        /* రంగురంగుల లాగిన్ స్క్రీన్ */
+        #loginBox {
+            max-width: 370px; margin: 80px auto; background: rgba(21, 26, 35, 0.92);
+            border: 2px solid transparent; border-radius: 16px; padding: 28px 24px;
+            background-image: linear-gradient(rgba(21, 26, 35, 0.95), rgba(21, 26, 35, 0.95)), linear-gradient(135deg, #38bdf8, #a855f7, #f59e0b);
+            background-origin: border-box; background-clip: padding-box, border-box;
+            box-shadow: 0 0 28px rgba(56, 189, 248, 0.25);
+        }
+        #loginBox h1 {
+            font-size: 24px; text-align: center; margin-bottom: 6px;
+            background: linear-gradient(90deg, #38bdf8, #facc15, #f472b6);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .login-sub { font-size: 12px; color: #cbd5e1; text-align: center; margin-bottom: 14px; }
+        input, select, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; }
+        #loginBox button {
+            background: linear-gradient(90deg, #0284c7, #7c3aed); border: none; font-weight: bold; cursor: pointer; margin-top: 12px;
+        }
+        #loginBox button:hover { opacity: 0.92; }
+        .login-badge { font-size: 11px; color: #94a3b8; text-align: center; margin-top: 12px; }
 
         /* మెయిన్ ట్యాబ్ బార్ */
         .tabs { display: flex; background: #0f172a; border-bottom: 1px solid #2a2e39; }
-        .tab-btn { flex: 1; padding: 12px; margin: 0; border-radius: 0; background: #0f172a; color: #94a3b8; border-bottom: 3px solid transparent; font-size: 14px; }
-        .tab-btn.active { color: #38bdf8; border-bottom-color: #38bdf8; background: #131722; }
+        .tab-btn { flex: 1; padding: 11px 6px; margin: 0; border-radius: 0; background: #0f172a; color: #94a3b8; border-bottom: 3px solid transparent; font-size: 13px; border-top: none; border-left: none; border-right: none; cursor: pointer; }
+        .tab-btn.active { color: #38bdf8; border-bottom-color: #38bdf8; background: #131722; font-weight: bold; }
 
         /* చార్ట్ కంట్రోల్స్ */
         .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; background: #131722; border-bottom: 1px solid #2a2e39; }
         .topbar input, .topbar select { width: auto; margin: 0; padding: 6px 8px; font-size: 12px; }
-        .topbar input[type="number"] { width: 90px; }
-        .toggle-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; background: #1e293b; border: 1px solid #334155; color: #94a3b8; }
+        .topbar input[type="number"] { width: 86px; }
+        .toggle-btn { width: auto; margin: 0; padding: 6px 9px; font-size: 12px; background: #1e293b; border: 1px solid #334155; color: #94a3b8; cursor: pointer; }
         .toggle-btn.on { background: #0284c7; color: #fff; border-color: #38bdf8; }
+        .refresh-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; background: #16a34a; color: #fff; border: none; cursor: pointer; }
+        .refresh-btn:hover { background: #15803d; }
 
-        #chartContainer { flex: 1; width: 100%; position: relative; min-height: 300px; }
+        #chartContainer { flex: 1; width: 100%; position: relative; min-height: 300px; background: #0b0e14; }
         #modeLabel { font-size: 11px; color: #38bdf8; padding: 4px 10px; background: #0f172a; border-bottom: 1px solid #2a2e39; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
         #liveOiBanner { font-size: 12px; color: #facc15; font-weight: bold; }
 
         /* ఆప్షన్ చైన్ + AOC */
-        #ocTab { flex: 1; overflow-y: auto; padding: 10px; background: #0b0e14; }
+        #ocTab, #learnTab { flex: 1; overflow-y: auto; padding: 12px; background: #0b0e14; }
         .oc-controls { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
         .oc-controls select, .oc-controls button { width: auto; margin: 0; padding: 7px 12px; font-size: 13px; }
         #ocSpot { font-weight: bold; color: #facc15; font-size: 14px; }
 
-        /* Summary కార్డులు */
+        .rec-box { background: #151a23; border: 1px solid #38bdf8; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+        .rec-title { font-size: 14px; font-weight: bold; color: #38bdf8; margin-bottom: 6px; }
+        #recSignal { font-size: 14px; font-weight: bold; margin-bottom: 4px; color: #facc15; }
+        #recDesc { font-size: 12px; color: #e2e8f0; line-height: 1.5; }
+        .rec-note { font-size: 11px; color: #94a3b8; margin-top: 6px; border-top: 1px solid #262e3d; padding-top: 4px; }
+
         .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 10px; }
         .stat-card { background: #151a23; border: 1px solid #262e3d; border-radius: 8px; padding: 10px; text-align: center; }
         .stat-label { font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
         .stat-value { font-size: 16px; font-weight: bold; color: #f8fafc; }
 
-        /* AOC Status బాక్స్ */
         .aoc-box { background: #151a23; border: 1px solid #262e3d; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
         .aoc-title { font-size: 13px; font-weight: bold; color: #38bdf8; margin-bottom: 8px; }
         .aoc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px; }
@@ -56,14 +79,12 @@
         .aoc-item.sup { border-left-color: #4ade80; }
         #aocBias { margin-top: 8px; font-size: 13px; font-weight: bold; text-align: center; padding: 6px; border-radius: 6px; background: #1e293b; color: #facc15; }
 
-        /* Visual Charts */
         .charts-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 14px; }
-        @media (min-width: 800px) { .charts-grid { grid-template-columns: 1fr 1fr; } }
+        @media (min-width: 900px) { .charts-grid { grid-template-columns: 1fr 1fr 1fr; } }
         .chart-card { background: #151a23; border: 1px solid #262e3d; border-radius: 8px; padding: 10px; }
         .chart-card h3 { font-size: 12px; color: #e2e8f0; margin-bottom: 8px; text-align: center; }
-        .canvas-wrap { position: relative; height: 240px; width: 100%; }
+        .canvas-wrap { position: relative; height: 230px; width: 100%; }
 
-        /* Option Chain Table */
         table { width: 100%; border-collapse: collapse; font-size: 12px; }
         th, td { border: 1px solid #262e3d; padding: 7px 6px; text-align: right; }
         th { background: #1e293b; color: #38bdf8; position: sticky; top: 0; }
@@ -74,24 +95,34 @@
         .high-ce { background: rgba(248, 113, 113, 0.16); }
         .high-pe { background: rgba(74, 222, 128, 0.16); }
         .status-msg { text-align: center; padding: 16px; color: #94a3b8; font-size: 13px; }
+
+        /* విద్య (Learn) ట్యాబ్ */
+        .edu-grid { display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 900px; margin: 0 auto; }
+        @media (min-width: 750px) { .edu-grid { grid-template-columns: 1fr 1fr; } }
+        .edu-card { background: #151a23; border: 1px solid #262e3d; border-radius: 10px; padding: 14px; border-top: 3px solid #38bdf8; }
+        .edu-card h3 { font-size: 15px; color: #facc15; margin-bottom: 8px; }
+        .edu-card p, .edu-card li { font-size: 13px; color: #cbd5e1; line-height: 1.6; }
+        .edu-card ul { padding-left: 18px; margin-top: 4px; }
     </style>
 </head>
 <body>
 
-    <!-- 1. లాగిన్ స్క్రీన్ -->
+    <!-- 1. రంగురంగుల లాగిన్ స్క్రీన్ -->
     <div id="loginBox">
-        <h1>Gann Master Pro</h1>
-        <p style="font-size:12px; color:#94a3b8; text-align:center; margin-bottom:10px;">Live Chart, Gann, Pivot & AOC Option Chain</p>
+        <h1>Gann AOC విద్యాలయం</h1>
+        <p class="login-sub">Live Chart, Gann, Pivot, DEX/GEX & AOC | విద్య & విశ్లేషణ</p>
         <input type="password" id="pwd" placeholder="పాస్‌వర్డ్ ఎంటర్ చేయండి">
         <button onclick="login()">Login</button>
         <p id="err" style="color:#f87171; font-size:12px; margin-top:8px; text-align:center;"></p>
+        <p class="login-badge">● Live Learning & Market Analysis Platform</p>
     </div>
 
     <!-- 2. మెయిన్ యాప్ -->
     <div id="app" class="hidden" style="display:flex; flex-direction:column; height:100vh;">
         <div class="tabs">
             <button class="tab-btn active" id="tabChartBtn" onclick="switchTab('chart')">Gann Chart</button>
-            <button class="tab-btn" id="tabOcBtn" onclick="switchTab('oc')">Option Chain Pro (AOC)</button>
+            <button class="tab-btn" id="tabOcBtn" onclick="switchTab('oc')">Option Chain (AOC)</button>
+            <button class="tab-btn" id="tabLearnBtn" onclick="switchTab('learn')">విద్య (Learn)</button>
         </div>
 
         <!-- ట్యాబ్ 1: Gann చార్ట్ -->
@@ -113,7 +144,9 @@
                 <input type="number" id="basePrice" value="25000" step="0.05" onchange="updateGannLevelsLocal()">
                 <button class="toggle-btn on" id="btnGann" onclick="toggleGann()">Gann: ON</button>
                 <button class="toggle-btn on" id="btnPivot" onclick="togglePivot()">Pivot: ON</button>
-                <button class="toggle-btn on" id="btnHistMode" onclick="toggleHistMode()">Bars: OI Chg</button>
+                <button class="toggle-btn on" id="btnVol" onclick="toggleVol()">Vol: ON</button>
+                <button class="toggle-btn on" id="btnOiChg" onclick="toggleOiChg()">OI Chg: ON</button>
+                <button class="refresh-btn" onclick="refreshChart()">↻ Refresh</button>
             </div>
             <div id="modeLabel">
                 <span id="modeText">NIFTY Spot | లోడ్ అవుతోంది...</span>
@@ -123,7 +156,7 @@
             <div id="chartContainer"></div>
         </div>
 
-        <!-- ట్యాబ్ 2: Option Chain Pro + AOC + GEX -->
+        <!-- ట్యాబ్ 2: Option Chain Pro + AOC + GEX + DEX -->
         <div id="ocTab" class="hidden">
             <div class="oc-controls">
                 <select id="ocIndex" onchange="loadOptionChain()">
@@ -131,11 +164,17 @@
                     <option value="BANKNIFTY">BANKNIFTY</option>
                     <option value="SENSEX">SENSEX</option>
                 </select>
-                <button onclick="loadOptionChain()">Refresh</button>
+                <button onclick="loadOptionChain()">↻ Refresh</button>
                 <span id="ocSpot">Spot: --</span>
             </div>
 
-            <!-- Summary Cards -->
+            <div class="rec-box">
+                <div class="rec-title">ట్రేడ్ రికమండేషన్ & మార్కెట్ దిశ (విద్య/లెర్నింగ్ కోసం)</div>
+                <div id="recSignal">డేటా విశ్లేషణ జరుగుతోంది...</div>
+                <div id="recDesc">Option Chain లోడ్ అయిన వెంటనే PCR, Max CE/PE OI మరియు WTT/WTB ఆధారంగా తెలుగులో సూచన కనిపిస్తుంది.</div>
+                <div class="rec-note">గమనిక: ఇది కేవలం PCR, OI మరియు WTT/WTB ఆధారంగా రూపొందించిన సాంకేతిక విశ్లేషణ (విద్య/రిఫరెన్స్ కోసం మాత్రమే). ట్రేడ్ తీసుకునే ముందు రిస్క్ మరియు స్టాప్-లాస్‌ను పరిశీలించండి.</div>
+            </div>
+
             <div class="summary-grid">
                 <div class="stat-card">
                     <div class="stat-label">ATM Strike</div>
@@ -155,7 +194,6 @@
                 </div>
             </div>
 
-            <!-- AOC Style Status Box -->
             <div class="aoc-box">
                 <div class="aoc-title">AOC Style: Support & Resistance Status (WTT / WTB)</div>
                 <div class="aoc-grid">
@@ -173,7 +211,6 @@
                 <div id="aocBias">AOC Market Bias: లోడ్ అవుతోంది...</div>
             </div>
 
-            <!-- Visual Charts: Total OI & GEX Proxy -->
             <div class="charts-grid">
                 <div class="chart-card">
                     <h3>Total Open Interest (Call vs Put)</h3>
@@ -183,9 +220,12 @@
                     <h3>Estimated GEX Proxy (Put OI - Call OI)</h3>
                     <div class="canvas-wrap"><canvas id="gexBarChart"></canvas></div>
                 </div>
+                <div class="chart-card">
+                    <h3>Net Delta Exposure (DEX Proxy)</h3>
+                    <div class="canvas-wrap"><canvas id="dexBarChart"></canvas></div>
+                </div>
             </div>
 
-            <!-- Option Chain Table -->
             <div id="ocStatus" class="status-msg">డేటా లోడ్ అవుతోంది...</div>
             <table>
                 <thead>
@@ -200,6 +240,45 @@
                 <tbody id="ocBody"></tbody>
             </table>
         </div>
+
+        <!-- ట్యాబ్ 3: విద్య (Learn) - భవిష్యత్తులో మరిన్ని పాఠాలు యాడ్ చేసుకోవచ్చు -->
+        <div id="learnTab" class="hidden">
+            <h2 style="text-align:center; color:#38bdf8; margin-bottom:14px; font-size:18px;">Gann AOC విద్యాలయం — నేర్చుకునే అంశాలు</h2>
+            <div class="edu-grid">
+                <div class="edu-card">
+                    <h3>1. Gann Square of 9 లెవెల్స్</h3>
+                    <ul>
+                        <li><strong>Spot చార్ట్:</strong> 0.5 Step (90°), 1 (180°), 2 (360°) లెవెల్స్ ఆన్ ఉంటాయి.</li>
+                        <li><strong>Option చార్ట్:</strong> 0.5 Step ఆఫ్ ఉండి, ముఖ్యమైన పెద్ద లెవెల్స్ మాత్రమే కనిపిస్తాయి.</li>
+                        <li>ధర <strong>RES</strong> దగ్గర రిజెక్షన్ చూపిస్తే జాగ్రత్త, <strong>SUP</strong> వద్ద పుల్‌బ్యాక్ వస్తే బయింగ్ అవకాశం పరిశీలించాలి.</li>
+                    </ul>
+                </div>
+                <div class="edu-card">
+                    <h3>2. AOC (WTT / WTB) అంటే ఏమిటి?</h3>
+                    <ul>
+                        <li><strong>WTT (Weak Towards Top):</strong> రెండవ అతిపెద్ద OI, మొదటి దానికంటే <strong>ఎక్కువ స్ట్రైక్</strong> వద్ద 75%+ ఉంటే, మార్కెట్ పైకి వెళ్లే అవకాశం ఉంటుంది.</li>
+                        <li><strong>WTB (Weak Towards Bottom):</strong> రెండవ అతిపెద్ద OI, మొదటి దానికంటే <strong>తక్కువ స్ట్రైక్</strong> వద్ద 75%+ ఉంటే, మార్కెట్ కిందకు వచ్చే ఒత్తిడి ఉంటుంది.</li>
+                    </ul>
+                </div>
+                <div class="edu-card">
+                    <h3>3. PCR & GEX/DEX ఎలా చూడాలి?</h3>
+                    <ul>
+                        <li><strong>PCR &gt; 1.15:</strong> మార్కెట్‌లో Put రైటర్లు బలంగా ఉన్నారు (Bullish సంకేతం).</li>
+                        <li><strong>PCR &lt; 0.85:</strong> Call రైటర్లు బలంగా ఉన్నారు (Bearish సంకేతం).</li>
+                        <li><strong>GEX/DEX:</strong> ఏ స్ట్రైక్స్ వద్ద అత్యధిక గ్రీన్/రెడ్ బార్స్ ఉన్నాయో అవి కీలక సపోర్ట్/రెసిస్టెన్స్ జోన్లుగా పనిచేస్తాయి.</li>
+                    </ul>
+                </div>
+                <div class="edu-card">
+                    <h3>4. రిస్క్ మేనేజ్‌మెంట్ రూల్స్</h3>
+                    <ul>
+                        <li><strong>Nifty SL:</strong> 10 నుండి 15 పాయింట్లు.</li>
+                        <li><strong>Sensex SL:</strong> 20 నుండి 30 పాయింట్లు.</li>
+                        <li>ట్రేడ్ లాభంలోకి రాగానే <strong>Cost-to-Cost (C2C)</strong> స్టాప్-లాస్ పెట్టుకోండి.</li>
+                        <li>కన్ఫర్మేషన్ లేనప్పుడు <strong>WAIT / NO TRADE</strong> పాటించడం కూడా ఒక మంచి ట్రేడింగ్ నైపుణ్యమే.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -209,12 +288,13 @@
             "SENSEX": "BSE:SENSEX-INDEX"
         };
 
-        let chart, candleSeries, histSeries;
+        let chart, candleSeries, volSeries, oiChgSeries;
         let gannLines = [];
         let pivotLines = [];
         let showGann = true;
         let showPivot = true;
-        let histMode = "OI_CHG";
+        let showVol = true;
+        let showOiChg = true;
         let currentSymbol = INDEX_SYMBOLS["NIFTY"];
         let currentIsSpot = true;
         let currentLabel = "SPOT";
@@ -224,6 +304,7 @@
         let oiPollTimer = null;
         let oiChartInstance = null;
         let gexChartInstance = null;
+        let dexChartInstance = null;
 
         async function login() {
             const pwd = document.getElementById("pwd").value;
@@ -245,20 +326,22 @@
         }
 
         function switchTab(tab) {
-            const isChart = tab === 'chart';
-            document.getElementById("chartTab").classList.toggle("hidden", !isChart);
-            document.getElementById("ocTab").classList.toggle("hidden", isChart);
-            document.getElementById("tabChartBtn").classList.toggle("active", isChart);
-            document.getElementById("tabOcBtn").classList.toggle("active", !isChart);
+            document.getElementById("chartTab").classList.toggle("hidden", tab !== 'chart');
+            document.getElementById("ocTab").classList.toggle("hidden", tab !== 'oc');
+            document.getElementById("learnTab").classList.toggle("hidden", tab !== 'learn');
 
-            if (isChart && chart) {
+            document.getElementById("tabChartBtn").classList.toggle("active", tab === 'chart');
+            document.getElementById("tabOcBtn").classList.toggle("active", tab === 'oc');
+            document.getElementById("tabLearnBtn").classList.toggle("active", tab === 'learn');
+
+            if (tab === 'chart' && chart) {
                 setTimeout(() => {
                     const c = document.getElementById("chartContainer");
                     chart.applyOptions({ width: c.clientWidth, height: c.clientHeight });
                     updateGannLevelsLocal();
                     drawPivotLines();
                 }, 50);
-            } else if (!isChart) {
+            } else if (tab === 'oc') {
                 loadOptionChain();
             }
         }
@@ -278,10 +361,16 @@
                 borderVisible: false, wickUpColor: '#26a69a', wickDownColor: '#ef5350'
             });
 
-            histSeries = chart.addHistogramSeries({
+            volSeries = chart.addHistogramSeries({
                 priceFormat: { type: 'volume' },
-                priceScaleId: '',
-                scaleMargins: { top: 0.78, bottom: 0 }
+                priceScaleId: 'volScale',
+                scaleMargins: { top: 0.80, bottom: 0 }
+            });
+
+            oiChgSeries = chart.addHistogramSeries({
+                priceFormat: { type: 'volume' },
+                priceScaleId: 'oiScale',
+                scaleMargins: { top: 0.72, bottom: 0 }
             });
 
             window.addEventListener("resize", () => {
@@ -393,43 +482,47 @@
             drawPivotLines();
         }
 
-        function toggleHistMode() {
-            histMode = histMode === "OI_CHG" ? "VOL" : "OI_CHG";
-            const btn = document.getElementById("btnHistMode");
-            btn.innerText = histMode === "OI_CHG" ? "Bars: OI Chg" : "Bars: Vol";
-            updateHistogramBars();
+        function toggleVol() {
+            showVol = !showVol;
+            const btn = document.getElementById("btnVol");
+            btn.classList.toggle("on", showVol);
+            btn.innerText = showVol ? "Vol: ON" : "Vol: OFF";
+            volSeries.applyOptions({ visible: showVol });
         }
 
-        function updateHistogramBars() {
-            if (!histSeries || lastCandles.length === 0) return;
+        function toggleOiChg() {
+            showOiChg = !showOiChg;
+            const btn = document.getElementById("btnOiChg");
+            btn.classList.toggle("on", showOiChg);
+            btn.innerText = showOiChg ? "OI Chg: ON" : "OI Chg: OFF";
+            oiChgSeries.applyOptions({ visible: showOiChg });
+        }
+
+        function updateVolAndOiSeries() {
+            if (!volSeries || !oiChgSeries || lastCandles.length === 0) return;
+
+            const volData = lastCandles.map(c => ({
+                time: c.time,
+                value: c.volume,
+                color: c.close >= c.open ? "rgba(38,166,154,0.45)" : "rgba(239,83,80,0.45)"
+            }));
+            volSeries.setData(volData);
+            volSeries.applyOptions({ visible: showVol });
 
             const symOi = liveOiHistory[currentSymbol] || {};
-            if (histMode === "VOL") {
-                const volData = lastCandles.map(c => ({
-                    time: c.time,
-                    value: c.volume,
-                    color: c.close >= c.open ? "rgba(38,166,154,0.75)" : "rgba(239,83,80,0.75)"
-                }));
-                histSeries.setData(volData);
-            } else {
-                const oiData = lastCandles.map(c => {
-                    const val = symOi[c.time];
-                    if (val !== undefined && val !== 0) {
-                        return {
-                            time: c.time,
-                            value: Math.abs(val),
-                            color: val >= 0 ? "#4ade80" : "#f87171"
-                        };
-                    }
-                    return {
+            const oiData = [];
+            lastCandles.forEach(c => {
+                const val = symOi[c.time];
+                if (val !== undefined && val !== 0) {
+                    oiData.push({
                         time: c.time,
-                        value: c.volume,
-                        color: c.close >= c.open ? "rgba(56,189,248,0.45)" : "rgba(251,191,36,0.45)"
-                    };
-                });
-                histSeries.setData(oiData);
-            }
-            chart.timeScale().applyOptions({ rightOffset: 5 });
+                        value: Math.abs(val),
+                        color: val >= 0 ? "#4ade80" : "#f87171"
+                    });
+                }
+            });
+            oiChgSeries.setData(oiData);
+            oiChgSeries.applyOptions({ visible: showOiChg });
         }
 
         function updateLiveOiBanner(idx) {
@@ -443,326 +536,3 @@
                 let totalCeChg = 0, totalPeChg = 0;
                 chain.data.forEach(r => {
                     if (r.option_type === "CE") totalCeChg += (r.oich || 0);
-                    else if (r.option_type === "PE") totalPeChg += (r.oich || 0);
-                });
-                banner.innerText = `CE Chg OI: ${totalCeChg} | PE Chg OI: ${totalPeChg}`;
-            } else {
-                const row = chain.data.find(r => r.symbol === currentSymbol);
-                if (row) {
-                    const oi = row.oi || 0;
-                    const oich = row.oich || 0;
-                    banner.innerText = `OI: ${oi} | Chg OI: ${oich}`;
-                    if (lastCandles.length > 0) {
-                        const lastTime = lastCandles[lastCandles.length - 1].time;
-                        if (!liveOiHistory[currentSymbol]) liveOiHistory[currentSymbol] = {};
-                        liveOiHistory[currentSymbol][lastTime] = oich;
-                        if (histMode === "OI_CHG") updateHistogramBars();
-                    }
-                }
-            }
-        }
-
-        function startLiveOiPolling() {
-            if (oiPollTimer) clearInterval(oiPollTimer);
-            oiPollTimer = setInterval(async () => {
-                const idx = document.getElementById("indexSelect").value;
-                try {
-                    const res = await fetch(`/api/option-chain/${idx}`);
-                    const json = await res.json();
-                    if (json.status === "ok") {
-                        cachedChains[idx] = json;
-                        updateLiveOiBanner(idx);
-                    }
-                } catch (e) {}
-            }, 15000);
-        }
-
-        async function loadRealCandles() {
-            if (!currentSymbol) return;
-            const tf = document.getElementById("tfSelect").value;
-            const idx = document.getElementById("indexSelect").value;
-            document.getElementById("modeText").innerText = `${currentSymbol} | Loading candles...`;
-            try {
-                const res = await fetch(`/api/candles?symbol=${encodeURIComponent(currentSymbol)}&resolution=${tf}`);
-                const json = await res.json();
-                if (json.status === "ok" && json.candles.length > 0) {
-                    lastCandles = json.candles;
-                    candleSeries.setData(lastCandles);
-                    updateHistogramBars();
-                    chart.timeScale().fitContent();
-
-                    const lastClose = lastCandles[lastCandles.length - 1].close;
-                    document.getElementById("basePrice").value = lastClose;
-                    updateGannLevelsLocal();
-                    drawPivotLines();
-                    updateLiveOiBanner(idx);
-                } else {
-                    document.getElementById("modeText").innerText = `${currentSymbol} | డేటా రాలేదు`;
-                }
-            } catch (err) {
-                console.error("Candle load error:", err);
-            }
-        }
-
-        function populateStrikeDropdown(idx, chainData, autoSelectLabel = null) {
-            const sel = document.getElementById("strikeSelect");
-            const spotSym = INDEX_SYMBOLS[idx];
-            let html = `<option value="SPOT|${chainData.spot || 0}|1|${spotSym}">Spot (${chainData.spot || '--'})</option>`;
-
-            if (chainData && chainData.data) {
-                chainData.data.forEach(row => {
-                    if (!row.strike_price || row.strike_price <= 0) return;
-                    const otype = row.option_type || "";
-                    const ltp = row.ltp || 0;
-                    const sym = row.symbol || "";
-                    const label = `${row.strike_price} ${otype}`;
-                    html += `<option value="${label}|${ltp}|0|${sym}">${label} (₹${ltp})</option>`;
-                });
-            }
-            sel.innerHTML = html;
-
-            if (autoSelectLabel) {
-                for (let i = 0; i < sel.options.length; i++) {
-                    if (sel.options[i].value.startsWith(autoSelectLabel + "|")) {
-                        sel.selectedIndex = i;
-                        break;
-                    }
-                }
-            }
-        }
-
-        async function fetchChainForDropdown(idx, autoSelectLabel = null, autoApply = false) {
-            try {
-                const res = await fetch(`/api/option-chain/${idx}`);
-                const json = await res.json();
-                if (json.status === "ok") {
-                    cachedChains[idx] = json;
-                    populateStrikeDropdown(idx, json, autoSelectLabel);
-                    if (autoApply) {
-                        await onStrikeChange();
-                    }
-                }
-            } catch (err) {
-                console.error("Dropdown load error:", err);
-            }
-        }
-
-        async function onChartIndexChange() {
-            const idx = document.getElementById("indexSelect").value;
-            currentSymbol = INDEX_SYMBOLS[idx];
-            currentIsSpot = true;
-            currentLabel = "SPOT";
-            document.getElementById("modeText").innerText = `${idx} SPOT | లోడ్ అవుతోంది...`;
-            await fetchChainForDropdown(idx, "SPOT", false);
-            await loadRealCandles();
-        }
-
-        async function onStrikeChange() {
-            const val = document.getElementById("strikeSelect").value;
-            const parts = val.split("|");
-            currentLabel = parts[0];
-            const price = parseFloat(parts[1]) || 0;
-            currentIsSpot = parts[2] === "1";
-            currentSymbol = parts[3] || INDEX_SYMBOLS[document.getElementById("indexSelect").value];
-
-            if (price > 0) {
-                document.getElementById("basePrice").value = price;
-                updateGannLevelsLocal();
-            }
-            await loadRealCandles();
-        }
-
-        function openInGannChart(idx, strike, otype, ltp, sym) {
-            const label = `${strike} ${otype}`;
-            document.getElementById("indexSelect").value = idx;
-            currentLabel = label;
-            currentIsSpot = false;
-            currentSymbol = sym || INDEX_SYMBOLS[idx];
-            document.getElementById("basePrice").value = ltp > 0 ? ltp : 100;
-
-            if (cachedChains[idx]) {
-                populateStrikeDropdown(idx, cachedChains[idx], label);
-            } else {
-                fetchChainForDropdown(idx, label, false);
-            }
-
-            switchTab('chart');
-            loadRealCandles();
-        }
-
-        function renderCharts(strikes, callOIs, putOIs, gexValues) {
-            const oiCtx = document.getElementById("oiBarChart").getContext("2d");
-            if (oiChartInstance) oiChartInstance.destroy();
-            oiChartInstance = new Chart(oiCtx, {
-                type: 'bar',
-                data: {
-                    labels: strikes,
-                    datasets: [
-                        { label: 'Call OI', data: callOIs, backgroundColor: '#f87171' },
-                        { label: 'Put OI', data: putOIs, backgroundColor: '#4ade80' }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { labels: { color: '#e2e8f0' } } },
-                    scales: {
-                        x: { ticks: { color: '#94a3b8', font: { size: 10 } } },
-                        y: { ticks: { color: '#94a3b8', font: { size: 10 } } }
-                    }
-                }
-            });
-
-            const gexCtx = document.getElementById("gexBarChart").getContext("2d");
-            if (gexChartInstance) gexChartInstance.destroy();
-            gexChartInstance = new Chart(gexCtx, {
-                type: 'bar',
-                data: {
-                    labels: strikes,
-                    datasets: [{
-                        label: 'GEX Proxy (Put OI - Call OI)',
-                        data: gexValues,
-                        backgroundColor: gexValues.map(v => v >= 0 ? '#4ade80' : '#f87171')
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { labels: { color: '#e2e8f0' } } },
-                    scales: {
-                        x: { ticks: { color: '#94a3b8', font: { size: 10 } } },
-                        y: { ticks: { color: '#94a3b8', font: { size: 10 } } }
-                    }
-                }
-            });
-        }
-
-        function computeAOCAndSummary(idx, json) {
-            const spot = parseFloat(json.spot) || 0;
-            const byStrike = {};
-            let totalCE = 0, totalPE = 0;
-
-            json.data.forEach(row => {
-                const sp = row.strike_price;
-                if (!sp || sp <= 0) return;
-                if (!byStrike[sp]) byStrike[sp] = { ce: 0, pe: 0 };
-                const oi = row.oi || 0;
-                if (row.option_type === "CE") {
-                    byStrike[sp].ce += oi;
-                    totalCE += oi;
-                } else if (row.option_type === "PE") {
-                    byStrike[sp].pe += oi;
-                    totalPE += oi;
-                }
-            });
-
-            const strikes = Object.keys(byStrike).map(Number).sort((a, b) => a - b);
-            if (strikes.length === 0) return { maxCeStrike: 0, maxPeStrike: 0 };
-
-            let atm = strikes[0];
-            strikes.forEach(s => {
-                if (Math.abs(s - spot) < Math.abs(atm - spot)) atm = s;
-            });
-
-            const pcr = totalCE > 0 ? (totalPE / totalCE).toFixed(2) : "0.00";
-
-            const ceSorted = strikes.map(s => ({ s, oi: byStrike[s].ce })).sort((a, b) => b.oi - a.oi);
-            const peSorted = strikes.map(s => ({ s, oi: byStrike[s].pe })).sort((a, b) => b.oi - a.oi);
-
-            const maxCe = ceSorted[0] || { s: 0, oi: 0 };
-            const secCe = ceSorted[1] || { s: 0, oi: 0 };
-            const maxPe = peSorted[0] || { s: 0, oi: 0 };
-            const secPe = peSorted[1] || { s: 0, oi: 0 };
-
-            const cePct = maxCe.oi > 0 ? ((secCe.oi / maxCe.oi) * 100).toFixed(1) : "0.0";
-            let resStatus = "Strong";
-            if (secCe.oi >= maxCe.oi * 0.75) {
-                resStatus = secCe.s < maxCe.s ? `WTB (${cePct}%)` : `WTT (${cePct}%)`;
-            }
-
-            const pePct = maxPe.oi > 0 ? ((secPe.oi / maxPe.oi) * 100).toFixed(1) : "0.0";
-            let supStatus = "Strong";
-            if (secPe.oi >= maxPe.oi * 0.75) {
-                supStatus = secPe.s < maxPe.s ? `WTB (${pePct}%)` : `WTT (${pePct}%)`;
-            }
-
-            let bias = "Sideways / Range Bound";
-            if (resStatus.startsWith("WTB") && supStatus.startsWith("WTB")) bias = "Strong Bearish Shift (Both WTB)";
-            else if (resStatus.startsWith("WTT") && supStatus.startsWith("WTT")) bias = "Strong Bullish Shift (Both WTT)";
-            else if (resStatus.startsWith("WTT")) bias = "Bullish Bias (Res WTT)";
-            else if (supStatus.startsWith("WTB")) bias = "Bearish Bias (Sup WTB)";
-
-            document.getElementById("cardAtm").innerText = atm;
-            document.getElementById("cardPcr").innerText = pcr;
-            document.getElementById("cardRes").innerText = maxCe.s;
-            document.getElementById("cardSup").innerText = maxPe.s;
-
-            document.getElementById("aocResTitle").innerText = `Resistance (Max CE OI): ${maxCe.s}`;
-            document.getElementById("aocResStatus").innerText = `స్థితి: ${resStatus}`;
-            document.getElementById("aocResSec").innerText = `రెండవ Max CE OI: ${secCe.s} (${cePct}%)`;
-
-            document.getElementById("aocSupTitle").innerText = `Support (Max PE OI): ${maxPe.s}`;
-            document.getElementById("aocSupStatus").innerText = `స్థితి: ${supStatus}`;
-            document.getElementById("aocSupSec").innerText = `రెండవ Max PE OI: ${secPe.s} (${pePct}%)`;
-
-            document.getElementById("aocBias").innerText = `AOC Market Bias: ${bias}`;
-
-            const callOIs = strikes.map(s => byStrike[s].ce);
-            const putOIs = strikes.map(s => byStrike[s].pe);
-            const gexValues = strikes.map(s => byStrike[s].pe - byStrike[s].ce);
-            renderCharts(strikes, callOIs, putOIs, gexValues);
-
-            return { maxCeStrike: maxCe.s, maxPeStrike: maxPe.s };
-        }
-
-        async function loadOptionChain() {
-            const idx = document.getElementById("ocIndex").value;
-            const statusBox = document.getElementById("ocStatus");
-            const tbody = document.getElementById("ocBody");
-            statusBox.classList.remove("hidden");
-            statusBox.innerText = "లోడ్ అవుతోంది...";
-            tbody.innerHTML = "";
-
-            try {
-                const res = await fetch(`/api/option-chain/${idx}`);
-                const json = await res.json();
-                if (json.status === "ok") {
-                    cachedChains[idx] = json;
-                    if (document.getElementById("indexSelect").value === idx) {
-                        populateStrikeDropdown(idx, json, currentLabel);
-                    }
-                    statusBox.classList.add("hidden");
-                    document.getElementById("ocSpot").innerText = `${idx} Spot: ${json.spot}`;
-
-                    const { maxCeStrike, maxPeStrike } = computeAOCAndSummary(idx, json);
-
-                    let rowsHtml = "";
-                    json.data.forEach(row => {
-                        if (!row.strike_price || row.strike_price <= 0) return;
-                        const otype = row.option_type || "";
-                        const cls = otype === "CE" ? "ce" : (otype === "PE" ? "pe" : "");
-                        const ltp = row.ltp || 0;
-                        const sym = row.symbol || "";
-                        let rowCls = "clickable-row";
-                        if (otype === "CE" && row.strike_price === maxCeStrike) rowCls += " high-ce";
-                        if (otype === "PE" && row.strike_price === maxPeStrike) rowCls += " high-pe";
-
-                        rowsHtml += `<tr class="${rowCls}" onclick="openInGannChart('${idx}', ${row.strike_price}, '${otype}', ${ltp}, '${sym}')">
-                            <td style="font-weight:bold;">${row.strike_price}</td>
-                            <td class="${cls}">${otype}</td>
-                            <td>${ltp}</td>
-                            <td>${row.oi || 0}</td>
-                            <td>${row.oich || 0}</td>
-                        </tr>`;
-                    });
-                    tbody.innerHTML = rowsHtml;
-                } else {
-                    statusBox.innerText = json.message || "డేటా రాలేదు. FYERS టోకెన్ చెక్ చేయండి.";
-                }
-            } catch (err) {
-                statusBox.innerText = "కనెక్షన్ ఎర్రర్: " + err;
-            }
-        }
-    </script>
-</body>
-</html>
