@@ -50,7 +50,19 @@
         .refresh-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; background: #16a34a; color: #fff; border: none; cursor: pointer; }
         .refresh-btn:hover { background: #15803d; }
 
-        #chartContainer { flex: 1; width: 100%; position: relative; min-height: 300px; background: #0b0e14; }
+        #chartContainer { flex: 1; width: 100%; position: relative; min-height: 300px; background: #0c111d; }
+        /* FYERS Style OHLC Legend */
+        #ohlcLegend {
+            position: absolute; top: 8px; left: 10px; z-index: 10;
+            background: rgba(12, 17, 29, 0.78); padding: 4px 8px; border-radius: 6px;
+            font-size: 12px; font-weight: 600; color: #e2e8f0;
+            border: 1px solid rgba(56, 189, 248, 0.25); pointer-events: none;
+            display: flex; flex-wrap: wrap; gap: 8px;
+        }
+        .ohlc-up { color: #10b981; }
+        .ohlc-dn { color: #f43f5e; }
+        .ohlc-lbl { color: #94a3b8; font-weight: normal; margin-right: 2px; }
+
         #modeLabel { font-size: 11px; color: #38bdf8; padding: 4px 10px; background: #0f172a; border-bottom: 1px solid #2a2e39; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
         #liveOiBanner { font-size: 12px; color: #facc15; font-weight: bold; }
 
@@ -148,9 +160,17 @@
             <div id="modeLabel">
                 <span id="modeText">NIFTY Spot | లోడ్ అవుతోంది...</span>
                 <span id="liveOiBanner">OI: -- | Chg OI: --</span>
-                <span id="liveBadge" style="color:#4ade80; font-weight:bold;">● LIVE</span>
+                <span id="liveBadge" style="color:#10b981; font-weight:bold;">● LIVE</span>
             </div>
-            <div id="chartContainer"></div>
+            <div id="chartContainer">
+                <div id="ohlcLegend">
+                    <span><span class="ohlc-lbl">O</span><span id="legO">--</span></span>
+                    <span><span class="ohlc-lbl">H</span><span id="legH">--</span></span>
+                    <span><span class="ohlc-lbl">L</span><span id="legL">--</span></span>
+                    <span><span class="ohlc-lbl">C</span><span id="legC">--</span></span>
+                    <span><span class="ohlc-lbl">Vol</span><span id="legV">--</span></span>
+                </div>
+            </div>
         </div>
 
         <div id="ocTab" class="hidden">
@@ -348,19 +368,53 @@
             }
         }
 
+        function updateOhlcLegend(bar, volVal) {
+            if (!bar) return;
+            const cls = bar.close >= bar.open ? "ohlc-up" : "ohlc-dn";
+            const oEl = document.getElementById("legO");
+            const hEl = document.getElementById("legH");
+            const lEl = document.getElementById("legL");
+            const cEl = document.getElementById("legC");
+            const vEl = document.getElementById("legV");
+
+            oEl.innerText = Number(bar.open).toFixed(2);
+            hEl.innerText = Number(bar.high).toFixed(2);
+            lEl.innerText = Number(bar.low).toFixed(2);
+            cEl.innerText = Number(bar.close).toFixed(2);
+            vEl.innerText = volVal !== undefined ? volVal : (bar.volume || 0);
+
+            [oEl, hEl, lEl, cEl].forEach(el => {
+                el.className = cls;
+            });
+        }
+
         function initChart() {
             const container = document.getElementById("chartContainer");
             chart = LightweightCharts.createChart(container, {
                 width: container.clientWidth,
                 height: container.clientHeight,
-                layout: { background: { color: '#0b0e14' }, textColor: '#94a3b8' },
-                grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
-                timeScale: { timeVisible: true, secondsVisible: false }
+                layout: { background: { color: '#0c111d' }, textColor: '#94a3b8' },
+                grid: {
+                    vertLines: { color: '#1b2434' },
+                    horzLines: { color: '#1b2434' }
+                },
+                crosshair: {
+                    mode: LightweightCharts.CrosshairMode.Normal,
+                    vertLine: { color: '#38bdf8', width: 1, style: LightweightCharts.LineStyle.Dashed, labelBackgroundColor: '#0284c7' },
+                    horzLine: { color: '#38bdf8', width: 1, style: LightweightCharts.LineStyle.Dashed, labelBackgroundColor: '#0284c7' }
+                },
+                timeScale: { timeVisible: true, secondsVisible: false, borderColor: '#263248' },
+                rightPriceScale: {
+                    autoScale: true,
+                    borderColor: '#263248',
+                    scaleMargins: { top: 0.15, bottom: 0.25 }
+                }
             });
 
             candleSeries = chart.addCandlestickSeries({
-                upColor: '#26a69a', downColor: '#ef5350',
-                borderVisible: false, wickUpColor: '#26a69a', wickDownColor: '#ef5350'
+                upColor: '#10b981', downColor: '#f43f5e',
+                borderVisible: false,
+                wickUpColor: '#10b981', wickDownColor: '#f43f5e'
             });
 
             volSeries = chart.addHistogramSeries({
@@ -375,6 +429,22 @@
                 scaleMargins: { top: 0.72, bottom: 0 }
             });
 
+            // క్రాస్‌హెయిర్ కదిపినప్పుడు OHLC డేటా అప్‌డేట్ చేయడం
+            chart.subscribeCrosshairMove(param => {
+                if (!param || !param.time) {
+                    if (lastCandles.length > 0) {
+                        const last = lastCandles[lastCandles.length - 1];
+                        updateOhlcLegend(last, last.volume);
+                    }
+                    return;
+                }
+                const bar = param.seriesData.get(candleSeries);
+                const volData = param.seriesData.get(volSeries);
+                if (bar) {
+                    updateOhlcLegend(bar, volData ? volData.value : 0);
+                }
+            });
+
             window.addEventListener("resize", () => {
                 chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
             });
@@ -383,7 +453,7 @@
         function calculateGannLevels(basePrice, isSpot) {
             const root = Math.sqrt(basePrice);
             const levels = [{ price: Number(basePrice.toFixed(2)), type: "BASE" }];
-            const steps = isSpot ? [0.5, 1, 2, 3, 4] : [1, 2, 3, 4];
+            const steps = isSpot ? [0.5, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6];
             steps.forEach(step => {
                 const resPrice = Math.pow(root + step, 2);
                 const supPrice = root - step > 0 ? Math.pow(root - step, 2) : 0;
@@ -401,7 +471,29 @@
             gannLines = [];
             if (!showGann || !candleSeries) return;
 
+            let visibleHigh = -Infinity;
+            let visibleLow = Infinity;
+            if (lastCandles.length > 0) {
+                lastCandles.forEach(c => {
+                    if (c.high > visibleHigh) visibleHigh = c.high;
+                    if (c.low < visibleLow) visibleLow = c.low;
+                });
+            } else {
+                const base = parseFloat(document.getElementById("basePrice").value) || 0;
+                visibleHigh = base * 1.02;
+                visibleLow = base * 0.98;
+            }
+
+            const range = Math.max(visibleHigh - visibleLow, visibleHigh * 0.005);
+            const buffer = range * 0.4;
+            const minPrice = visibleLow - buffer;
+            const maxPrice = visibleHigh + buffer;
+
             levels.forEach(lvl => {
+                if (lvl.type !== "BASE" && (lvl.price < minPrice || lvl.price > maxPrice)) {
+                    return;
+                }
+
                 let color = "#fbbf24";
                 if (lvl.type.startsWith("RES")) color = "#4ade80";
                 else if (lvl.type.startsWith("SUP")) color = "#f87171";
@@ -506,7 +598,7 @@
             const volData = lastCandles.map(c => ({
                 time: c.time,
                 value: c.volume,
-                color: c.close >= c.open ? "rgba(38,166,154,0.45)" : "rgba(239,83,80,0.45)"
+                color: c.close >= c.open ? "rgba(16, 185, 129, 0.45)" : "rgba(244, 63, 94, 0.45)"
             }));
             volSeries.setData(volData);
             volSeries.applyOptions({ visible: showVol });
@@ -593,8 +685,9 @@
                     updateVolAndOiSeries();
                     chart.timeScale().fitContent();
 
-                    const lastClose = lastCandles[lastCandles.length - 1].close;
-                    document.getElementById("basePrice").value = lastClose;
+                    const lastBar = lastCandles[lastCandles.length - 1];
+                    updateOhlcLegend(lastBar, lastBar.volume);
+                    document.getElementById("basePrice").value = lastBar.close;
                     updateGannLevelsLocal();
                     drawPivotLines();
                     updateLiveOiBanner(idx);
