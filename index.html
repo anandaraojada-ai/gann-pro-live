@@ -81,7 +81,7 @@
     <!-- 1. లాగిన్ స్క్రీన్ -->
     <div id="loginBox">
         <h1>Gann Master Pro</h1>
-        <p style="font-size:12px; color:#94a3b8; text-align:center; margin-bottom:10px;">Live Chart, Gann Levels & AOC Option Chain</p>
+        <p style="font-size:12px; color:#94a3b8; text-align:center; margin-bottom:10px;">Live Chart, Gann, Pivot & AOC Option Chain</p>
         <input type="password" id="pwd" placeholder="పాస్‌వర్డ్ ఎంటర్ చేయండి">
         <button onclick="login()">Login</button>
         <p id="err" style="color:#f87171; font-size:12px; margin-top:8px; text-align:center;"></p>
@@ -112,6 +112,7 @@
                 </select>
                 <input type="number" id="basePrice" value="25000" step="0.05" onchange="updateGannLevelsLocal()">
                 <button class="toggle-btn on" id="btnGann" onclick="toggleGann()">Gann: ON</button>
+                <button class="toggle-btn on" id="btnPivot" onclick="togglePivot()">Pivot: ON</button>
                 <button class="toggle-btn on" id="btnHistMode" onclick="toggleHistMode()">Bars: OI Chg</button>
             </div>
             <div id="modeLabel">
@@ -209,8 +210,10 @@
         };
 
         let chart, candleSeries, histSeries;
-        let priceLines = [];
+        let gannLines = [];
+        let pivotLines = [];
         let showGann = true;
+        let showPivot = true;
         let histMode = "OI_CHG";
         let currentSymbol = INDEX_SYMBOLS["NIFTY"];
         let currentIsSpot = true;
@@ -253,6 +256,7 @@
                     const c = document.getElementById("chartContainer");
                     chart.applyOptions({ width: c.clientWidth, height: c.clientHeight });
                     updateGannLevelsLocal();
+                    drawPivotLines();
                 }, 50);
             } else if (!isChart) {
                 loadOptionChain();
@@ -288,7 +292,6 @@
         function calculateGannLevels(basePrice, isSpot) {
             const root = Math.sqrt(basePrice);
             const levels = [{ price: Number(basePrice.toFixed(2)), type: "BASE" }];
-
             const steps = isSpot ? [0.5, 1, 2, 3, 4] : [1, 2, 3, 4];
             steps.forEach(step => {
                 const resPrice = Math.pow(root + step, 2);
@@ -303,8 +306,8 @@
         }
 
         function drawGannLines(levels) {
-            priceLines.forEach(line => candleSeries.removePriceLine(line));
-            priceLines = [];
+            gannLines.forEach(line => candleSeries.removePriceLine(line));
+            gannLines = [];
             if (!showGann || !candleSeries) return;
 
             levels.forEach(lvl => {
@@ -320,7 +323,45 @@
                     axisLabelVisible: true,
                     title: lvl.type
                 });
-                priceLines.push(line);
+                gannLines.push(line);
+            });
+        }
+
+        function drawPivotLines() {
+            pivotLines.forEach(line => candleSeries.removePriceLine(line));
+            pivotLines = [];
+            if (!showPivot || !candleSeries || lastCandles.length === 0) return;
+
+            let high = -Infinity, low = Infinity;
+            lastCandles.forEach(c => {
+                if (c.high > high) high = c.high;
+                if (c.low < low) low = c.low;
+            });
+            const close = lastCandles[lastCandles.length - 1].close;
+            const P = (high + low + close) / 3;
+            const R1 = 2 * P - low;
+            const S1 = 2 * P - high;
+            const R2 = P + (high - low);
+            const S2 = P - (high - low);
+
+            const pivots = [
+                { price: Number(P.toFixed(2)), title: "PIVOT", color: "#38bdf8" },
+                { price: Number(R1.toFixed(2)), title: "R1", color: "#f97316" },
+                { price: Number(R2.toFixed(2)), title: "R2", color: "#ef4444" },
+                { price: Number(S1.toFixed(2)), title: "S1", color: "#22c55e" },
+                { price: Number(S2.toFixed(2)), title: "S2", color: "#14b8a6" }
+            ];
+
+            pivots.forEach(pv => {
+                const line = candleSeries.createPriceLine({
+                    price: pv.price,
+                    color: pv.color,
+                    lineWidth: 1,
+                    lineStyle: LightweightCharts.LineStyle.Dotted,
+                    axisLabelVisible: true,
+                    title: pv.title
+                });
+                pivotLines.push(line);
             });
         }
 
@@ -342,6 +383,14 @@
             btn.classList.toggle("on", showGann);
             btn.innerText = showGann ? "Gann: ON" : "Gann: OFF";
             updateGannLevelsLocal();
+        }
+
+        function togglePivot() {
+            showPivot = !showPivot;
+            const btn = document.getElementById("btnPivot");
+            btn.classList.toggle("on", showPivot);
+            btn.innerText = showPivot ? "Pivot: ON" : "Pivot: OFF";
+            drawPivotLines();
         }
 
         function toggleHistMode() {
@@ -445,6 +494,7 @@
                     const lastClose = lastCandles[lastCandles.length - 1].close;
                     document.getElementById("basePrice").value = lastClose;
                     updateGannLevelsLocal();
+                    drawPivotLines();
                     updateLiveOiBanner(idx);
                 } else {
                     document.getElementById("modeText").innerText = `${currentSymbol} | డేటా రాలేదు`;
@@ -637,4 +687,82 @@
             }
 
             let bias = "Sideways / Range Bound";
-            if (resStatus.startsWith("WTB")
+            if (resStatus.startsWith("WTB") && supStatus.startsWith("WTB")) bias = "Strong Bearish Shift (Both WTB)";
+            else if (resStatus.startsWith("WTT") && supStatus.startsWith("WTT")) bias = "Strong Bullish Shift (Both WTT)";
+            else if (resStatus.startsWith("WTT")) bias = "Bullish Bias (Res WTT)";
+            else if (supStatus.startsWith("WTB")) bias = "Bearish Bias (Sup WTB)";
+
+            document.getElementById("cardAtm").innerText = atm;
+            document.getElementById("cardPcr").innerText = pcr;
+            document.getElementById("cardRes").innerText = maxCe.s;
+            document.getElementById("cardSup").innerText = maxPe.s;
+
+            document.getElementById("aocResTitle").innerText = `Resistance (Max CE OI): ${maxCe.s}`;
+            document.getElementById("aocResStatus").innerText = `స్థితి: ${resStatus}`;
+            document.getElementById("aocResSec").innerText = `రెండవ Max CE OI: ${secCe.s} (${cePct}%)`;
+
+            document.getElementById("aocSupTitle").innerText = `Support (Max PE OI): ${maxPe.s}`;
+            document.getElementById("aocSupStatus").innerText = `స్థితి: ${supStatus}`;
+            document.getElementById("aocSupSec").innerText = `రెండవ Max PE OI: ${secPe.s} (${pePct}%)`;
+
+            document.getElementById("aocBias").innerText = `AOC Market Bias: ${bias}`;
+
+            const callOIs = strikes.map(s => byStrike[s].ce);
+            const putOIs = strikes.map(s => byStrike[s].pe);
+            const gexValues = strikes.map(s => byStrike[s].pe - byStrike[s].ce);
+            renderCharts(strikes, callOIs, putOIs, gexValues);
+
+            return { maxCeStrike: maxCe.s, maxPeStrike: maxPe.s };
+        }
+
+        async function loadOptionChain() {
+            const idx = document.getElementById("ocIndex").value;
+            const statusBox = document.getElementById("ocStatus");
+            const tbody = document.getElementById("ocBody");
+            statusBox.classList.remove("hidden");
+            statusBox.innerText = "లోడ్ అవుతోంది...";
+            tbody.innerHTML = "";
+
+            try {
+                const res = await fetch(`/api/option-chain/${idx}`);
+                const json = await res.json();
+                if (json.status === "ok") {
+                    cachedChains[idx] = json;
+                    if (document.getElementById("indexSelect").value === idx) {
+                        populateStrikeDropdown(idx, json, currentLabel);
+                    }
+                    statusBox.classList.add("hidden");
+                    document.getElementById("ocSpot").innerText = `${idx} Spot: ${json.spot}`;
+
+                    const { maxCeStrike, maxPeStrike } = computeAOCAndSummary(idx, json);
+
+                    let rowsHtml = "";
+                    json.data.forEach(row => {
+                        if (!row.strike_price || row.strike_price <= 0) return;
+                        const otype = row.option_type || "";
+                        const cls = otype === "CE" ? "ce" : (otype === "PE" ? "pe" : "");
+                        const ltp = row.ltp || 0;
+                        const sym = row.symbol || "";
+                        let rowCls = "clickable-row";
+                        if (otype === "CE" && row.strike_price === maxCeStrike) rowCls += " high-ce";
+                        if (otype === "PE" && row.strike_price === maxPeStrike) rowCls += " high-pe";
+
+                        rowsHtml += `<tr class="${rowCls}" onclick="openInGannChart('${idx}', ${row.strike_price}, '${otype}', ${ltp}, '${sym}')">
+                            <td style="font-weight:bold;">${row.strike_price}</td>
+                            <td class="${cls}">${otype}</td>
+                            <td>${ltp}</td>
+                            <td>${row.oi || 0}</td>
+                            <td>${row.oich || 0}</td>
+                        </tr>`;
+                    });
+                    tbody.innerHTML = rowsHtml;
+                } else {
+                    statusBox.innerText = json.message || "డేటా రాలేదు. FYERS టోకెన్ చెక్ చేయండి.";
+                }
+            } catch (err) {
+                statusBox.innerText = "కనెక్షన్ ఎర్రర్: " + err;
+            }
+        }
+    </script>
+</body>
+</html>
