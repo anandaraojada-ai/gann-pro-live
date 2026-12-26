@@ -304,15 +304,15 @@
         if (!chainData || !chainData.data) return;
 
         const spotSym = INDEX_SYMBOLS[idx] || "BSE:SENSEX-INDEX";
-        let html = <option value="SPOT|${chainData.spot || 0}|1|${spotSym}">Spot (${chainData.spot || '--'})</option>;
+        let html = `<option value="SPOT|${chainData.spot || 0}|1|${spotSym}">Spot (${chainData.spot || '--'})</option>`;
         chainData.data.forEach(row => {
             if (!row.strike_price || row.strike_price <= 0) return;
             const otype = row.option_type || "";
             if (otype !== "CE" && otype !== "PE") return;
-            const label = ${row.strike_price} ${otype};
+            const label = `${row.strike_price} ${otype}`;
             const ltp = row.ltp || 0;
             const sym = row.symbol || spotSym;
-            html += <option value="${label}|${ltp}|0|${sym}">${label} (₹${ltp})</option>;
+            html += `<option value="${label}|${ltp}|0|${sym}">${label} (₹${ltp})</option>`;
         });
         select.innerHTML = html;
 
