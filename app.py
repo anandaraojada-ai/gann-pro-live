@@ -8,23 +8,28 @@ from pydantic import BaseModel
 
 app = FastAPI(title="Gann Master Pro - FastAPI Live")
 
-# --- సెక్యూరిటీ పాస్‌వర్డ్ (Cloud Environment Variable లో APP_PASSWORD మార్చుకోవచ్చు) ---
+# --- సెక్యూరిటీ పాస్‌వర్డ్ ---
 APP_PASSWORD = os.getenv("APP_PASSWORD", "gann2026")
 
 # --- GANN SQUARE OF 9 లెవెల్స్ కాలిక్యులేటర్ ---
-def calculate_gann_levels(base_price: float, is_sensex_spot: bool = False):
+def calculate_gann_levels(base_price: float):
     if base_price is None or base_price <= 0:
-        return []
-    
-    # ఆటో స్కేలింగ్: ఇండెక్స్ (>10000) అయితే 0.25, ఆప్షన్ (<10000) అయితే 1.0
-    factor = 0.25 if base_price > 10000 else 1.0
-    
-    # Sensex కు 0.5 స్టెప్ లేకుండా
-    if is_sensex_spot:
-        steps = [16, 12, 8, 6, 4, 2, 1, 0, -1, -2, -4]
-    else:
+        return [], ""
+
+    is_index_spot = base_price > 10000
+
+    # ఆటో స్కేలింగ్ మరియు 0.5 స్టెప్ రూల్
+    if is_index_spot:
+        factor = 0.25
+        # Sensex / Index Spot కు 0.5 స్టెప్ ఉంటుంది
         steps = [16, 12, 8, 6, 4, 2, 1, 0.5, 0, -0.5, -1, -2, -4]
-        
+        mode_label = "SPOT / INDEX (0.5 Step ON)"
+    else:
+        factor = 1.0
+        # Option చార్ట్‌కు 0.5 స్టెప్ ఉండదు
+        steps = [16, 12, 8, 6, 4, 2, 1, 0, -1, -2, -4]
+        mode_label = "OPTION CHART (0.5 Step OFF)"
+
     levels = []
     root = math.sqrt(base_price)
     for step in steps:
@@ -42,7 +47,7 @@ def calculate_gann_levels(base_price: float, is_sensex_spot: bool = False):
                 "price": lvl,
                 "type": zone_type
             })
-    return levels
+    return levels, mode_label
 
 # --- HTML పేజీని ఓపెన్ చేయడం ---
 @app.get("/", response_class=HTMLResponse)
@@ -60,15 +65,13 @@ async def login(req: LoginRequest):
         return {"status": "ok"}
     raise HTTPException(status_code=401, detail="తప్పు పాస్‌వర్డ్!")
 
-# --- రియల్-టైమ్ WEBSOCKET (Zero-Lag Tick Updates) ---
+# --- రియల్-టైమ్ WEBSOCKET ---
 @app.websocket("/ws/gann")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
     base_price = 346.0
-    ltp = 346.0
-    is_sensex_spot = False
     index_name = "SENSEX"
-    
+
     try:
         while True:
             try:
@@ -76,23 +79,19 @@ async def websocket_endpoint(websocket: WebSocket):
                 msg = json.loads(data)
                 if "base_price" in msg:
                     base_price = float(msg["base_price"])
-                    ltp = base_price
-                if "is_sensex_spot" in msg:
-                    is_sensex_spot = bool(msg["is_sensex_spot"])
                 if "index_name" in msg:
                     index_name = str(msg["index_name"])
             except asyncio.TimeoutError:
                 pass
 
-            levels = calculate_gann_levels(base_price, is_sensex_spot)
+            levels, mode_label = calculate_gann_levels(base_price)
             payload = {
                 "index": index_name,
                 "base_price": base_price,
-                "ltp": round(ltp, 2),
+                "mode_label": mode_label,
                 "levels": levels
             }
             await websocket.send_text(json.dumps(payload))
             await asyncio.sleep(0.5)
     except WebSocketDisconnect:
         print("Client disconnected")
-
