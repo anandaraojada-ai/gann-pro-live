@@ -120,8 +120,8 @@
     let showOI = true;
     let lastLevels = [];
     let cachedChains = {};
-    let currentLabel = "OPTION";
-    let currentIsSpot = false;
+    let currentLabel = "SPOT";
+    let currentIsSpot = true;
 
     async function login() {
         const pwd = document.getElementById("passwordInput").value;
@@ -135,7 +135,7 @@
             document.getElementById("appBox").classList.remove("hidden");
             initChart();
             connectWS();
-            fetchChainForDropdown(document.getElementById("indexSelect").value);
+            await fetchChainForDropdown(document.getElementById("indexSelect").value, null, true);
         } else {
             document.getElementById("loginErr").innerText = "తప్పు పాస్‌వర్డ్!";
         }
@@ -198,11 +198,11 @@
         let prev = base;
 
         for (let i = 0; i < 40; i++) {
-            const change = (Math.random() - 0.48) * (base * 0.02);
+            const change = (Math.random() - 0.48) * (base * 0.005);
             const open = prev;
             const close = open + change;
-            const high = Math.max(open, close) + Math.random() * (base * 0.01);
-            const low = Math.min(open, close) - Math.random() * (base * 0.01);
+            const high = Math.max(open, close) + Math.random() * (base * 0.002);
+            const low = Math.min(open, close) - Math.random() * (base * 0.002);
             candles.push({ time, open: +open.toFixed(2), high: +high.toFixed(2), low: +low.toFixed(2), close: +close.toFixed(2) });
 
             const oiVal = Math.round((Math.random() - 0.45) * 40000);
@@ -310,13 +310,16 @@
         }
     }
 
-    async function fetchChainForDropdown(idx, autoSelectLabel = null) {
+    async function fetchChainForDropdown(idx, autoSelectLabel = null, autoApply = false) {
         try {
             const res = await fetch(`/api/option-chain/${idx}`);
             const json = await res.json();
             if (json.status === "ok") {
                 cachedChains[idx] = json;
                 populateStrikeDropdown(idx, json, autoSelectLabel);
+                if (autoApply) {
+                    onStrikeChange();
+                }
             }
         } catch (err) {
             console.error("Dropdown load error:", err);
@@ -325,8 +328,7 @@
 
     async function onChartIndexChange() {
         const idx = document.getElementById("indexSelect").value;
-        await fetchChainForDropdown(idx);
-        onStrikeChange();
+        await fetchChainForDropdown(idx, null, true);
     }
 
     function onStrikeChange() {
@@ -352,7 +354,7 @@
         if (cachedChains[idx]) {
             populateStrikeDropdown(idx, cachedChains[idx], label);
         } else {
-            fetchChainForDropdown(idx, label);
+            fetchChainForDropdown(idx, label, false);
         }
 
         switchTab('chart');
@@ -373,7 +375,7 @@
             if (json.status === "ok") {
                 cachedChains[idx] = json;
                 if (document.getElementById("indexSelect").value === idx) {
-                    populateStrikeDropdown(idx, json);
+                    populateStrikeDropdown(idx, json, currentLabel);
                 }
                 statusBox.classList.add("hidden");
                 document.getElementById("ocSpot").innerText = `${idx} Spot: ${json.spot}`;
