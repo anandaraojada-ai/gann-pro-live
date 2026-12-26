@@ -79,7 +79,7 @@ def calculate_gann_levels(base_price: float, is_spot: bool = None):
 # --- HTML పేజీని ఓపెన్ చేయడం ---
 @app.get("/", response_class=HTMLResponse)
 async def get_home():
-    html_path = Path(_file_).parent / "index.html"
+    html_path = Path(__file__).parent / "index.html"
     with open(html_path, "r", encoding="utf-8") as f:
         return HTMLResponse(content=f.read())
 
