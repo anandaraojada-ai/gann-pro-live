@@ -6,10 +6,34 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="Gann Master Pro - FastAPI Live")
+try:
+    from fyers_apiv3 import fyersModel
+    HAS_FYERS = True
+except ImportError:
+    HAS_FYERS = False
 
-# --- సెక్యూరిటీ పాస్‌వర్డ్ ---
+app = FastAPI(title="Gann Master Pro & Option Chain - Live")
+
+# --- సెక్యూరిటీ పాస్‌వర్డ్ & FYERS Keys ---
 APP_PASSWORD = os.getenv("APP_PASSWORD", "gann2026")
+FYERS_CLIENT_ID = os.getenv("FYERS_CLIENT_ID", "")
+FYERS_ACCESS_TOKEN = os.getenv("FYERS_ACCESS_TOKEN", "")
+
+def get_fyers_client():
+    if HAS_FYERS and FYERS_CLIENT_ID and FYERS_ACCESS_TOKEN:
+        return fyersModel.FyersModel(
+            client_id=FYERS_CLIENT_ID,
+            token=FYERS_ACCESS_TOKEN,
+            is_async=False,
+            log_path=""
+        )
+    return None
+
+INDEX_SYMBOLS = {
+    "NIFTY": "NSE:NIFTY50-INDEX",
+    "BANKNIFTY": "NSE:NIFTYBANK-INDEX",
+    "SENSEX": "BSE:SENSEX-INDEX"
+}
 
 # --- GANN SQUARE OF 9 లెవెల్స్ కాలిక్యులేటర్ ---
 def calculate_gann_levels(base_price: float):
@@ -21,12 +45,10 @@ def calculate_gann_levels(base_price: float):
     # ఆటో స్కేలింగ్ మరియు 0.5 స్టెప్ రూల్
     if is_index_spot:
         factor = 0.25
-        # Sensex / Index Spot కు 0.5 స్టెప్ ఉంటుంది
         steps = [16, 12, 8, 6, 4, 2, 1, 0.5, 0, -0.5, -1, -2, -4]
         mode_label = "SPOT / INDEX (0.5 Step ON)"
     else:
         factor = 1.0
-        # Option చార్ట్‌కు 0.5 స్టెప్ ఉండదు
         steps = [16, 12, 8, 6, 4, 2, 1, 0, -1, -2, -4]
         mode_label = "OPTION CHART (0.5 Step OFF)"
 
@@ -64,6 +86,34 @@ async def login(req: LoginRequest):
     if req.password == APP_PASSWORD:
         return {"status": "ok"}
     raise HTTPException(status_code=401, detail="తప్పు పాస్‌వర్డ్!")
+
+# --- FYERS లైవ్ ఆప్షన్ చైన్ API ---
+@app.get("/api/option-chain/{index_name}")
+async def get_option_chain(index_name: str):
+    symbol = INDEX_SYMBOLS.get(index_name.upper(), "NSE:NIFTY50-INDEX")
+    fyers = get_fyers_client()
+    if not fyers:
+        return {
+            "status": "no_token",
+            "message": "Render Environment లో FYERS_CLIENT_ID / FYERS_ACCESS_TOKEN చెక్ చేయండి.",
+            "spot": 0,
+            "data": []
+        }
+
+    try:
+        res = fyers.optionchain(data={"symbol": symbol, "strikecount": 6, "timestamp": ""})
+        if res.get("s") == "ok" and "data" in res:
+            options_chain = res["data"].get("optionsChain", [])
+            spot = options_chain[0].get("ltp", 0) if options_chain else 0
+            return {
+                "status": "ok",
+                "index": index_name.upper(),
+                "spot": spot,
+                "data": options_chain
+            }
+        return {"status": "error", "message": str(res), "spot": 0, "data": []}
+    except Exception as e:
+        return {"status": "error", "message": str(e), "spot": 0, "data": []}
 
 # --- రియల్-టైమ్ WEBSOCKET ---
 @app.websocket("/ws/gann")
