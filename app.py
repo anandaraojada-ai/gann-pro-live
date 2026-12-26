@@ -2,6 +2,7 @@ import asyncio
 import json
 import math
 import os
+from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -36,11 +37,14 @@ INDEX_SYMBOLS = {
 }
 
 # --- GANN SQUARE OF 9 లెవెల్స్ కాలిక్యులేటర్ ---
-def calculate_gann_levels(base_price: float):
+def calculate_gann_levels(base_price: float, is_spot: bool = None):
     if base_price is None or base_price <= 0:
         return [], ""
 
-    is_index_spot = base_price > 10000
+    if is_spot is None:
+        is_index_spot = base_price > 10000
+    else:
+        is_index_spot = is_spot
 
     # ఆటో స్కేలింగ్ మరియు 0.5 స్టెప్ రూల్
     if is_index_spot:
@@ -74,7 +78,8 @@ def calculate_gann_levels(base_price: float):
 # --- HTML పేజీని ఓపెన్ చేయడం ---
 @app.get("/", response_class=HTMLResponse)
 async def get_home():
-    with open("index.html", "r", encoding="utf-8") as f:
+    html_path = Path(__file__).parent / "index.html"
+    with open(html_path, "r", encoding="utf-8") as f:
         return HTMLResponse(content=f.read())
 
 # --- లాగిన్ API ---
@@ -87,7 +92,7 @@ async def login(req: LoginRequest):
         return {"status": "ok"}
     raise HTTPException(status_code=401, detail="తప్పు పాస్‌వర్డ్!")
 
-# --- FYERS లైవ్ ఆప్షన్ చైన్ API ---
+# --- FYERS లైవ్ ఆప్షన్ చైన్ API (Non-blocking) ---
 @app.get("/api/option-chain/{index_name}")
 async def get_option_chain(index_name: str):
     symbol = INDEX_SYMBOLS.get(index_name.upper(), "NSE:NIFTY50-INDEX")
@@ -101,7 +106,10 @@ async def get_option_chain(index_name: str):
         }
 
     try:
-        res = fyers.optionchain(data={"symbol": symbol, "strikecount": 6, "timestamp": ""})
+        res = await asyncio.to_thread(
+            fyers.optionchain,
+            data={"symbol": symbol, "strikecount": 6, "timestamp": ""}
+        )
         if res.get("s") == "ok" and "data" in res:
             options_chain = res["data"].get("optionsChain", [])
             spot = options_chain[0].get("ltp", 0) if options_chain else 0
@@ -121,27 +129,38 @@ async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
     base_price = 346.0
     index_name = "SENSEX"
+    selected_label = "OPTION"
+    is_spot = False
+
+    async def send_levels():
+        levels, mode_label = calculate_gann_levels(base_price, is_spot=is_spot)
+        payload = {
+            "index": index_name,
+            "label": selected_label,
+            "base_price": base_price,
+            "mode_label": f"{index_name} {selected_label} | {mode_label}",
+            "levels": levels
+        }
+        await websocket.send_text(json.dumps(payload))
 
     try:
+        await send_levels()
         while True:
             try:
-                data = await asyncio.wait_for(websocket.receive_text(), timeout=0.5)
+                data = await asyncio.wait_for(websocket.receive_text(), timeout=2.0)
                 msg = json.loads(data)
                 if "base_price" in msg:
                     base_price = float(msg["base_price"])
                 if "index_name" in msg:
                     index_name = str(msg["index_name"])
+                if "label" in msg:
+                    selected_label = str(msg["label"])
+                if "is_spot" in msg:
+                    is_spot = bool(msg["is_spot"])
+                await send_levels()
             except asyncio.TimeoutError:
-                pass
-
-            levels, mode_label = calculate_gann_levels(base_price)
-            payload = {
-                "index": index_name,
-                "base_price": base_price,
-                "mode_label": mode_label,
-                "levels": levels
-            }
-            await websocket.send_text(json.dumps(payload))
-            await asyncio.sleep(0.5)
+                continue
+            except (ValueError, json.JSONDecodeError):
+                continue
     except WebSocketDisconnect:
         print("Client disconnected")
