@@ -387,7 +387,7 @@
         tbody.innerHTML = "";
 
         try {
-            const res = await fetch(/api/option-chain/${idx});
+            const res = await fetch(`/api/option-chain/${idx}`);
             const json = await res.json();
             if (json.status === "ok") {
                 cachedChains[idx] = json;
@@ -395,7 +395,7 @@
                     populateStrikeDropdown(idx, json, currentLabel);
                 }
                 statusBox.classList.add("hidden");
-                document.getElementById("ocSpot").innerText = ${idx} Spot: ${json.spot};
+                document.getElementById("ocSpot").innerText = `${idx} Spot: ${json.spot}`;
                 let rowsHtml = "";
                 json.data.forEach(row => {
                     if (!row.strike_price || row.strike_price <= 0) return;
