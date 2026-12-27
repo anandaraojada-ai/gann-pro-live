@@ -5,13 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gann AOC విద్యాలయం</title>
     <link rel="icon" href="data:,">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
         body {
             background: radial-gradient(circle at top left, #1e1b4b 0%, #0b0e14 45%, #064e3b 100%);
-            color: #e2e8f0; height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+            color: #e2e8f0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
         }
         .hidden { display: none !important; }
 
@@ -38,7 +42,7 @@
 
         /* మెయిన్ ట్యాబ్ బార్ */
         .tabs { display: flex; background: #0f172a; border-bottom: 1px solid #2a2e39; }
-        .tab-btn { flex: 1; padding: 11px 6px; margin: 0; border-radius: 0; background: #0f172a; color: #94a3b8; border-bottom: 3px solid transparent; font-size: 13px; border-top: none; border-left: none; border-right: none; cursor: pointer; }
+        .tab-btn { flex: 1; padding: 10px 4px; margin: 0; border-radius: 0; background: #0f172a; color: #94a3b8; border-bottom: 3px solid transparent; font-size: 12px; border-top: none; border-left: none; border-right: none; cursor: pointer; }
         .tab-btn.active { color: #38bdf8; border-bottom-color: #38bdf8; background: #131722; font-weight: bold; }
 
         /* చార్ట్ కంట్రోల్స్ */
@@ -47,10 +51,25 @@
         .topbar input[type="number"] { width: 86px; }
         .toggle-btn { width: auto; margin: 0; padding: 6px 9px; font-size: 12px; background: #1e293b; border: 1px solid #334155; color: #94a3b8; cursor: pointer; }
         .toggle-btn.on { background: #0284c7; color: #fff; border-color: #38bdf8; }
+        .toggle-btn.smc-on { background: #7e22ce; color: #fff; border-color: #c084fc; }
+        .toggle-btn.sl-on { background: #d97706; color: #fff; border-color: #fbbf24; }
         .refresh-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; background: #16a34a; color: #fff; border: none; cursor: pointer; }
         .refresh-btn:hover { background: #15803d; }
 
-        #chartContainer { flex: 1; width: 100%; position: relative; min-height: 300px; background: #0c111d; }
+        /* One-Tap SL/TSL క్యాలిక్యులేటర్ బాక్స్ */
+        #slCalcPanel {
+            background: #151a23; border-bottom: 2px solid #f59e0b; padding: 8px 10px;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px;
+        }
+        #slCalcPanel input { width: 82px; margin: 0; padding: 5px 6px; font-size: 12px; }
+        #slCalcPanel button { width: auto; margin: 0; padding: 5px 9px; font-size: 11px; background: #1e293b; border: 1px solid #475569; color: #f8fafc; cursor: pointer; }
+        #slCalcPanel button.active-sl { background: #f59e0b; color: #0b0e14; border-color: #fbbf24; font-weight: bold; }
+        .sl-badge { padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 11px; }
+        .sl-red { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid #f43f5e; }
+        .sl-yel { background: rgba(250, 204, 21, 0.15); color: #fde047; border: 1px solid #eab308; }
+        .sl-grn { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid #10b981; }
+
+        #chartContainer { flex: 1; width: 100%; position: relative; min-height: 280px; background: #0c111d; }
         /* FYERS Style OHLC Legend */
         #ohlcLegend {
             position: absolute; top: 8px; left: 10px; z-index: 10;
@@ -65,9 +84,10 @@
 
         #modeLabel { font-size: 11px; color: #38bdf8; padding: 4px 10px; background: #0f172a; border-bottom: 1px solid #2a2e39; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
         #liveOiBanner { font-size: 12px; color: #facc15; font-weight: bold; }
+        #smcObBanner { font-size: 11px; color: #d8b4fe; font-weight: bold; }
 
-        /* ఆప్షన్ చైన్ + AOC */
-        #ocTab, #learnTab { flex: 1; overflow-y: auto; padding: 12px; background: #0b0e14; }
+        /* ఆప్షన్ చైన్ + విద్య + రోడ్‌మ్యాప్ */
+        #ocTab, #learnTab, #roadmapTab { flex: 1; overflow-y: auto; padding: 12px; background: #0b0e14; }
         .oc-controls { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
         .oc-controls select, .oc-controls button { width: auto; margin: 0; padding: 7px 12px; font-size: 13px; }
         #ocSpot { font-weight: bold; color: #facc15; font-size: 14px; }
@@ -108,13 +128,15 @@
         .high-pe { background: rgba(74, 222, 128, 0.16); }
         .status-msg { text-align: center; padding: 16px; color: #94a3b8; font-size: 13px; }
 
-        /* విద్య (Learn) ట్యాబ్ */
+        /* విద్య & రోడ్‌మ్యాప్ కార్డ్స్ */
         .edu-grid { display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 900px; margin: 0 auto; }
         @media (min-width: 750px) { .edu-grid { grid-template-columns: 1fr 1fr; } }
         .edu-card { background: #151a23; border: 1px solid #262e3d; border-radius: 10px; padding: 14px; border-top: 3px solid #38bdf8; }
         .edu-card h3 { font-size: 15px; color: #facc15; margin-bottom: 8px; }
         .edu-card p, .edu-card li { font-size: 13px; color: #cbd5e1; line-height: 1.6; }
         .edu-card ul { padding-left: 18px; margin-top: 4px; }
+        .done-tag { color: #10b981; font-weight: bold; }
+        .pending-tag { color: #f59e0b; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -122,17 +144,18 @@
     <div id="loginBox">
         <h1>Gann AOC విద్యాలయం</h1>
         <p class="login-sub">Live Chart, Gann, Pivot, DEX/GEX & AOC | విద్య & విశ్లేషణ</p>
-        <input type="password" id="pwd" placeholder="పాస్‌వర్డ్ ఎంటర్ చేయండి">
+        <input type="password" id="pwd" placeholder="పాస్‌వర్డ్ ఎంటర్ చేయండి" onkeydown="if(event.key==='Enter') login()">
         <button id="loginBtn" onclick="login()">Login</button>
         <p id="err" style="color:#f87171; font-size:12px; margin-top:8px; text-align:center;"></p>
         <p class="login-badge">● Live Learning & Market Analysis Platform</p>
     </div>
 
-    <div id="app" class="hidden" style="display:flex; flex-direction:column; height:100vh;">
+    <div id="app" class="hidden" style="display:flex; flex-direction:column; height:100dvh;">
         <div class="tabs">
             <button class="tab-btn active" id="tabChartBtn" onclick="switchTab('chart')">Gann Chart</button>
-            <button class="tab-btn" id="tabOcBtn" onclick="switchTab('oc')">Option Chain (AOC)</button>
-            <button class="tab-btn" id="tabLearnBtn" onclick="switchTab('learn')">విద్య (Learn)</button>
+            <button class="tab-btn" id="tabOcBtn" onclick="switchTab('oc')">Option Chain</button>
+            <button class="tab-btn" id="tabLearnBtn" onclick="switchTab('learn')">విద్య</button>
+            <button class="tab-btn" id="tabRoadmapBtn" onclick="switchTab('roadmap')">రోడ్‌మ్యాప్</button>
         </div>
 
         <div id="chartTab" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
@@ -153,12 +176,27 @@
                 <input type="number" id="basePrice" value="25000" step="0.05" onchange="updateGannLevelsLocal()">
                 <button class="toggle-btn on" id="btnGann" onclick="toggleGann()">Gann: ON</button>
                 <button class="toggle-btn on" id="btnPivot" onclick="togglePivot()">Pivot: ON</button>
+                <button class="toggle-btn smc-on" id="btnSmcOb" onclick="toggleSmcOb()">SMC OB: ON</button>
+                <button class="toggle-btn" id="btnSlCalc" onclick="toggleSlCalc()">SL/TSL</button>
                 <button class="toggle-btn on" id="btnVol" onclick="toggleVol()">Vol: ON</button>
                 <button class="toggle-btn on" id="btnOiChg" onclick="toggleOiChg()">OI Chg: ON</button>
                 <button class="refresh-btn" onclick="refreshChart()">↻ Refresh</button>
             </div>
+
+            <!-- One-Tap SL/TSL క్యాలిక్యులేటర్ ప్యానెల్ -->
+            <div id="slCalcPanel" class="hidden">
+                <span style="color:#fbbf24; font-weight:bold;">ఎంట్రీ:</span>
+                <input type="number" id="slEntryPrice" step="0.05" placeholder="LTP" oninput="calculateSlTsl()">
+                <button onclick="useCurrentLtpForSl()">Use LTP</button>
+                <div id="slPresetBtns" style="display:flex; gap:4px;"></div>
+                <span class="sl-badge sl-red" id="slOut">SL: --</span>
+                <span class="sl-badge sl-yel" id="c2cOut">C2C ట్రిగ్గర్: --</span>
+                <span class="sl-badge sl-grn" id="tslOut">1:2 TSL: --</span>
+            </div>
+
             <div id="modeLabel">
                 <span id="modeText">NIFTY Spot | లోడ్ అవుతోంది...</span>
+                <span id="smcObBanner">1m OB: --</span>
                 <span id="liveOiBanner">OI: -- | Chg OI: --</span>
                 <span id="liveBadge" style="color:#10b981; font-weight:bold;">● LIVE</span>
             </div>
@@ -294,6 +332,33 @@
                 </div>
             </div>
         </div>
+
+        <div id="roadmapTab" class="hidden">
+            <h2 style="text-align:center; color:#38bdf8; margin-bottom:14px; font-size:18px;">యాప్ రోడ్‌మ్యాప్ & అప్‌గ్రేడ్ రిమైండర్</h2>
+            <div class="edu-grid">
+                <div class="edu-card">
+                    <h3>Phase 1: నలుగురి కోసం స్థిరమైన యాప్</h3>
+                    <ul>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> FYERS-స్టైల్ OHLC బార్ & మంచి రంగులు</li>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> Dynamic Gann Range (5, 6 స్టెప్పులతో)</li>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> 5-సెకన్ల Caching (`app.py`) — API లిమిట్ సేఫ్</li>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> Last Candle Auto-Refresh (ప్రతి 5 సెకన్లకు)</li>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> PWA Full-Screen (`manifest.json` + `100dvh`)</li>
+                        <li><span class="pending-tag">⏳ తదుపరి:</span> UptimeRobot లో `/health` లింక్ సెటప్</li>
+                        <li><span class="pending-tag">⏳ తదుపరి:</span> 15-రోజుల FYERS Auto-Refresh Token</li>
+                    </ul>
+                </div>
+                <div class="edu-card">
+                    <h3>Phase 2: బ్రోకర్ యాప్‌ల కంటే మెరుగైన ఫీచర్లు</h3>
+                    <ul>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> Auto SMC (15m గ్రీన్ క్యాండిల్ లోపల 1m Order Block) హైలైటర్</li>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> One-Tap SL/TSL క్యాలిక్యులేటర్ (Nifty 10–15 pts, Sensex 20–30 pts)</li>
+                        <li><span class="pending-tag">⏳ ప్లాన్:</span> తెలుగులో లైవ్ సౌండ్ / పాప్-అప్ అలర్ట్‌లు (Gann SUP/RES లేదా WTT/WTB)</li>
+                        <li><span class="pending-tag">⏳ ప్లాన్:</span> Auto-Trade Webhook (TradingView → Render → Flattrade API)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -306,8 +371,12 @@
         let chart, candleSeries, volSeries, oiChgSeries;
         let gannLines = [];
         let pivotLines = [];
+        let smcObLines = [];
         let showGann = true;
         let showPivot = true;
+        let showSmcOb = true;
+        let showSlCalc = false;
+        let selectedSlPts = 10;
         let showVol = true;
         let showOiChg = true;
         let currentSymbol = INDEX_SYMBOLS["NIFTY"];
@@ -317,6 +386,7 @@
         let lastCandles = [];
         let liveOiHistory = {};
         let oiPollTimer = null;
+        let candlePollTimer = null;
         let oiChartInstance = null;
         let gexChartInstance = null;
         let dexChartInstance = null;
@@ -337,6 +407,7 @@
                     document.getElementById("loginBox").classList.add("hidden");
                     document.getElementById("app").classList.remove("hidden");
                     initChart();
+                    updateSlPresets();
                     await fetchChainForDropdown("NIFTY", null, true);
                     startLiveOiPolling();
                 } else {
@@ -351,10 +422,12 @@
             document.getElementById("chartTab").classList.toggle("hidden", tab !== 'chart');
             document.getElementById("ocTab").classList.toggle("hidden", tab !== 'oc');
             document.getElementById("learnTab").classList.toggle("hidden", tab !== 'learn');
+            document.getElementById("roadmapTab").classList.toggle("hidden", tab !== 'roadmap');
 
             document.getElementById("tabChartBtn").classList.toggle("active", tab === 'chart');
             document.getElementById("tabOcBtn").classList.toggle("active", tab === 'oc');
             document.getElementById("tabLearnBtn").classList.toggle("active", tab === 'learn');
+            document.getElementById("tabRoadmapBtn").classList.toggle("active", tab === 'roadmap');
 
             if (tab === 'chart' && chart) {
                 setTimeout(() => {
@@ -362,10 +435,70 @@
                     chart.applyOptions({ width: c.clientWidth, height: c.clientHeight });
                     updateGannLevelsLocal();
                     drawPivotLines();
+                    drawSmc1mOb();
                 }, 50);
             } else if (tab === 'oc') {
                 loadOptionChain();
             }
+        }
+
+        /* One-Tap SL/TSL క్యాలిక్యులేటర్ లాజిక్ */
+        function toggleSlCalc() {
+            showSlCalc = !showSlCalc;
+            document.getElementById("slCalcPanel").classList.toggle("hidden", !showSlCalc);
+            document.getElementById("btnSlCalc").classList.toggle("sl-on", showSlCalc);
+            if (showSlCalc) {
+                useCurrentLtpForSl();
+            }
+            if (chart) {
+                setTimeout(() => {
+                    const c = document.getElementById("chartContainer");
+                    chart.applyOptions({ width: c.clientWidth, height: c.clientHeight });
+                }, 50);
+            }
+        }
+
+        function updateSlPresets() {
+            const idx = document.getElementById("indexSelect").value;
+            const presets = idx === "NIFTY" ? [10, 15] : [20, 30];
+            if (!presets.includes(selectedSlPts)) {
+                selectedSlPts = presets[0];
+            }
+            const wrap = document.getElementById("slPresetBtns");
+            wrap.innerHTML = presets.map(pt =>
+                `<button class="${pt === selectedSlPts ? 'active-sl' : ''}" onclick="setSlPts(${pt})">${pt} pts</button>`
+            ).join("");
+            calculateSlTsl();
+        }
+
+        function setSlPts(pt) {
+            selectedSlPts = pt;
+            updateSlPresets();
+        }
+
+        function useCurrentLtpForSl() {
+            const ltp = parseFloat(document.getElementById("basePrice").value) || 0;
+            if (ltp > 0) {
+                document.getElementById("slEntryPrice").value = ltp.toFixed(2);
+                calculateSlTsl();
+            }
+        }
+
+        function calculateSlTsl() {
+            const entry = parseFloat(document.getElementById("slEntryPrice").value);
+            if (!entry || entry <= 0) {
+                document.getElementById("slOut").innerText = "SL: --";
+                document.getElementById("c2cOut").innerText = "C2C ట్రిగ్గర్: --";
+                document.getElementById("tslOut").innerText = "1:2 TSL: --";
+                return;
+            }
+            const sl = Math.max(0, entry - selectedSlPts).toFixed(2);
+            const c2c = (entry + selectedSlPts).toFixed(2);
+            const tsl2 = (entry + selectedSlPts * 2).toFixed(2);
+
+            document.getElementById("slOut").innerText = `SL: ${sl} (-${selectedSlPts})`;
+            document.getElementById("c2cOut").innerText = `C2C (1:1): ${c2c}`;
+            document.getElementById("tslOut").innerText = `TSL (1:2): ${tsl2}`;
         }
 
         function updateOhlcLegend(bar, volVal) {
@@ -429,7 +562,6 @@
                 scaleMargins: { top: 0.72, bottom: 0 }
             });
 
-            // క్రాస్‌హెయిర్ కదిపినప్పుడు OHLC డేటా అప్‌డేట్ చేయడం
             chart.subscribeCrosshairMove(param => {
                 if (!param || !param.time) {
                     if (lastCandles.length > 0) {
@@ -448,6 +580,106 @@
             window.addEventListener("resize", () => {
                 chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
             });
+        }
+
+        function clearSmcObLines() {
+            smcObLines.forEach(line => candleSeries.removePriceLine(line));
+            smcObLines = [];
+        }
+
+        async function drawSmc1mOb() {
+            clearSmcObLines();
+            const banner = document.getElementById("smcObBanner");
+            if (!showSmcOb || !candleSeries || !currentSymbol) {
+                banner.innerText = "1m OB: OFF";
+                return;
+            }
+
+            const tf = document.getElementById("tfSelect").value;
+            let candles1m = [];
+
+            if (tf === "1" && lastCandles.length > 0) {
+                candles1m = lastCandles;
+            } else {
+                try {
+                    const res = await fetch(`/api/candles?symbol=${encodeURIComponent(currentSymbol)}&resolution=1`);
+                    const json = await res.json();
+                    if (json.status === "ok" && json.candles.length > 0) {
+                        candles1m = json.candles;
+                    }
+                } catch (e) {}
+            }
+
+            if (candles1m.length < 15) {
+                banner.innerText = "1m OB: డేటా చాలదు";
+                return;
+            }
+
+            const buckets = {};
+            candles1m.forEach(c => {
+                const bTime = Math.floor(c.time / 900) * 900;
+                if (!buckets[bTime]) buckets[bTime] = [];
+                buckets[bTime].push(c);
+            });
+
+            const sortedKeys = Object.keys(buckets).map(Number).sort((a, b) => b - a);
+            let targetBucket = null;
+
+            for (const k of sortedKeys) {
+                const grp = buckets[k];
+                if (grp.length < 3) continue;
+                const open15 = grp[0].open;
+                const close15 = grp[grp.length - 1].close;
+                if (close15 > open15) {
+                    targetBucket = grp;
+                    break;
+                }
+            }
+
+            if (!targetBucket) {
+                banner.innerText = "1m OB: గ్రీన్ 15m లేదు";
+                return;
+            }
+
+            let lowestCandle = targetBucket[0];
+            for (let i = 1; i < targetBucket.length; i++) {
+                if (targetBucket[i].low < lowestCandle.low) {
+                    lowestCandle = targetBucket[i];
+                }
+            }
+
+            const obHigh = Number(lowestCandle.high.toFixed(2));
+            const obLow = Number(lowestCandle.low.toFixed(2));
+
+            banner.innerText = `1m OB: ${obLow} - ${obHigh}`;
+
+            const highLine = candleSeries.createPriceLine({
+                price: obHigh,
+                color: "#c084fc",
+                lineWidth: 2,
+                lineStyle: LightweightCharts.LineStyle.Dashed,
+                axisLabelVisible: true,
+                title: "1m OB HIGH"
+            });
+
+            const lowLine = candleSeries.createPriceLine({
+                price: obLow,
+                color: "#a855f7",
+                lineWidth: 2,
+                lineStyle: LightweightCharts.LineStyle.Solid,
+                axisLabelVisible: true,
+                title: "1m OB LOW (ENTRY)"
+            });
+
+            smcObLines.push(highLine, lowLine);
+        }
+
+        function toggleSmcOb() {
+            showSmcOb = !showSmcOb;
+            const btn = document.getElementById("btnSmcOb");
+            btn.classList.toggle("smc-on", showSmcOb);
+            btn.innerText = showSmcOb ? "SMC OB: ON" : "SMC OB: OFF";
+            drawSmc1mOb();
         }
 
         function calculateGannLevels(basePrice, isSpot) {
@@ -649,6 +881,39 @@
             }
         }
 
+        async function updateLiveCandleOnly() {
+            if (!currentSymbol || !candleSeries || lastCandles.length === 0) return;
+            const tf = document.getElementById("tfSelect").value;
+            try {
+                const res = await fetch(`/api/candles?symbol=${encodeURIComponent(currentSymbol)}&resolution=${tf}`);
+                const json = await res.json();
+                if (json.status === "ok" && json.candles.length > 0) {
+                    const newLastBar = json.candles[json.candles.length - 1];
+                    const oldLastBar = lastCandles[lastCandles.length - 1];
+
+                    if (newLastBar.time >= oldLastBar.time) {
+                        candleSeries.update(newLastBar);
+                        if (newLastBar.time === oldLastBar.time) {
+                            lastCandles[lastCandles.length - 1] = newLastBar;
+                        } else {
+                            lastCandles.push(newLastBar);
+                        }
+                        if (volSeries) {
+                            volSeries.update({
+                                time: newLastBar.time,
+                                value: newLastBar.volume,
+                                color: newLastBar.close >= newLastBar.open ? "rgba(16, 185, 129, 0.45)" : "rgba(244, 63, 94, 0.45)"
+                            });
+                        }
+                        updateOhlcLegend(newLastBar, newLastBar.volume);
+                        document.getElementById("basePrice").value = newLastBar.close;
+                        updateGannLevelsLocal();
+                        if (tf === "1") drawSmc1mOb();
+                    }
+                }
+            } catch (e) {}
+        }
+
         function startLiveOiPolling() {
             if (oiPollTimer) clearInterval(oiPollTimer);
             oiPollTimer = setInterval(async () => {
@@ -662,6 +927,14 @@
                     }
                 } catch (e) {}
             }, 15000);
+
+            if (candlePollTimer) clearInterval(candlePollTimer);
+            candlePollTimer = setInterval(() => {
+                const isChartVisible = !document.getElementById("chartTab").classList.contains("hidden");
+                if (isChartVisible) {
+                    updateLiveCandleOnly();
+                }
+            }, 5000);
         }
 
         async function refreshChart() {
@@ -690,7 +963,9 @@
                     document.getElementById("basePrice").value = lastBar.close;
                     updateGannLevelsLocal();
                     drawPivotLines();
+                    drawSmc1mOb();
                     updateLiveOiBanner(idx);
+                    if (showSlCalc) useCurrentLtpForSl();
                 } else {
                     document.getElementById("modeText").innerText = `${currentSymbol} | డేటా రాలేదు`;
                 }
@@ -747,6 +1022,7 @@
             currentSymbol = INDEX_SYMBOLS[idx];
             currentIsSpot = true;
             currentLabel = "SPOT";
+            updateSlPresets();
             document.getElementById("modeText").innerText = `${idx} SPOT | లోడ్ అవుతోంది...`;
             await fetchChainForDropdown(idx, "SPOT", false);
             await loadRealCandles();
@@ -763,6 +1039,7 @@
             if (price > 0) {
                 document.getElementById("basePrice").value = price;
                 updateGannLevelsLocal();
+                if (showSlCalc) useCurrentLtpForSl();
             }
             await loadRealCandles();
         }
@@ -770,6 +1047,7 @@
         function openInGannChart(idx, strike, otype, ltp, sym) {
             const label = `${strike} ${otype}`;
             document.getElementById("indexSelect").value = idx;
+            updateSlPresets();
             currentLabel = label;
             currentIsSpot = false;
             currentSymbol = sym || INDEX_SYMBOLS[idx];
