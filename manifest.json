@@ -1,0 +1,17 @@
+{
+  "name": "Gann AOC విద్యాలయం",
+  "short_name": "Gann AOC",
+  "description": "Live Gann Chart, Pivot, DEX/GEX & Option Chain (AOC)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0e14",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2910/2910312.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
