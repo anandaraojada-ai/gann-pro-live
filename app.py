@@ -52,7 +52,7 @@ def refresh_fyers_access_token():
         req = urllib.request.Request(
             "https://api-t1.fyers.in/api/v3/validate-refresh-token",
             data=payload,
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"},
             method="POST"
         )
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -72,7 +72,7 @@ def refresh_fyers_access_token():
 def get_fyers_client():
     global current_access_token, last_token_refresh
     # టోకెన్ లేకపోయినా లేదా 12 గంటలు దాటినా ఆటోమేటిక్‌గా రిఫ్రెష్ చేయడం
-    if not current_access_token or (time.time() - last_token_refresh > 43200):
+    if not current_access_token or (last_token_refresh > 0 and (time.time() - last_token_refresh > 43200)):
         refresh_fyers_access_token()
 
     if HAS_FYERS and FYERS_CLIENT_ID and current_access_token:
