@@ -85,14 +85,14 @@ def calculate_gann_levels(base_price: float, is_spot: bool = None):
 # --- HTML పేజీని ఓపెన్ చేయడం ---
 @app.get("/", response_class=HTMLResponse)
 async def get_home():
-    html_path = Path(_file_).parent / "index.html"
+    html_path = Path(__file__).parent / "index.html"
     with open(html_path, "r", encoding="utf-8") as f:
         return HTMLResponse(content=f.read())
 
 # --- PWA manifest.json సర్వ్ చేయడం (మొబైల్ ఫుల్-స్క్రీన్ కోసం) ---
 @app.get("/manifest.json")
 async def get_manifest():
-    manifest_path = Path(_file_).parent / "manifest.json"
+    manifest_path = Path(__file__).parent / "manifest.json"
     if manifest_path.exists():
         return FileResponse(manifest_path, media_type="application/manifest+json")
     return JSONResponse({"error": "manifest.json not found"}, status_code=404)
