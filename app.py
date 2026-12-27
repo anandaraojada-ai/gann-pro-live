@@ -139,7 +139,7 @@ async def get_home():
 # --- PWA manifest.json సర్వ్ చేయడం (మొబైల్ ఫుల్-స్క్రీన్ కోసం) ---
 @app.get("/manifest.json")
 async def get_manifest():
-    manifest_path = Path(_file_).parent / "manifest.json"
+    manifest_path = Path(__file__).parent / "manifest.json"
     if manifest_path.exists():
         return FileResponse(manifest_path, media_type="application/manifest+json")
     return JSONResponse({"error": "manifest.json not found"}, status_code=404)
