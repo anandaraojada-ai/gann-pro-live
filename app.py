@@ -1,9 +1,11 @@
 import asyncio
 import datetime
+import hashlib
 import json
 import math
 import os
 import time
+import urllib.request
 from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
@@ -20,18 +22,63 @@ app = FastAPI(title="Gann AOC విద్యాలయం - Live")
 # --- సెక్యూరిటీ పాస్‌వర్డ్ & FYERS Keys ---
 APP_PASSWORD = os.getenv("APP_PASSWORD", "gann2026")
 FYERS_CLIENT_ID = os.getenv("FYERS_CLIENT_ID", "")
+FYERS_APP_SECRET = os.getenv("FYERS_APP_SECRET", "")
+FYERS_PIN = os.getenv("FYERS_PIN", "")
+FYERS_REFRESH_TOKEN = os.getenv("FYERS_REFRESH_TOKEN", "")
 FYERS_ACCESS_TOKEN = os.getenv("FYERS_ACCESS_TOKEN", "")
+
+# --- ప్రస్తుత ఆక్టివ్ టోకెన్‌ను మెమొరీలో ఉంచడానికి ---
+current_access_token = FYERS_ACCESS_TOKEN
+last_token_refresh = 0
 
 # --- నలుగురు ఒకేసారి వాడుకున్నప్పుడు FYERS API లిమిట్ కాపాడే క్యాష్ (5-sec cache) ---
 CACHE_TTL_SECONDS = 5
 option_chain_cache = {}
 candles_cache = {}
 
+def refresh_fyers_access_token():
+    global current_access_token, last_token_refresh
+    if not (FYERS_CLIENT_ID and FYERS_APP_SECRET and FYERS_PIN and FYERS_REFRESH_TOKEN):
+        return False
+    try:
+        app_id_hash = hashlib.sha256(f"{FYERS_CLIENT_ID}:{FYERS_APP_SECRET}".encode()).hexdigest()
+        payload = json.dumps({
+            "grant_type": "refresh_token",
+            "appIdHash": app_id_hash,
+            "refresh_token": FYERS_REFRESH_TOKEN,
+            "pin": FYERS_PIN
+        }).encode("utf-8")
+
+        req = urllib.request.Request(
+            "https://api-t1.fyers.in/api/v3/validate-refresh-token",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST"
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+            if res.get("s") == "ok" and "access_token" in res:
+                current_access_token = res["access_token"]
+                last_token_refresh = time.time()
+                print("FYERS Access Token Auto-Refreshed Successfully!")
+                return True
+            else:
+                print("FYERS Refresh Failed:", res)
+                return False
+    except Exception as e:
+        print("FYERS Refresh Error:", e)
+        return False
+
 def get_fyers_client():
-    if HAS_FYERS and FYERS_CLIENT_ID and FYERS_ACCESS_TOKEN:
+    global current_access_token, last_token_refresh
+    # టోకెన్ లేకపోయినా లేదా 12 గంటలు దాటినా ఆటోమేటిక్‌గా రిఫ్రెష్ చేయడం
+    if not current_access_token or (time.time() - last_token_refresh > 43200):
+        refresh_fyers_access_token()
+
+    if HAS_FYERS and FYERS_CLIENT_ID and current_access_token:
         return fyersModel.FyersModel(
             client_id=FYERS_CLIENT_ID,
-            token=FYERS_ACCESS_TOKEN,
+            token=current_access_token,
             is_async=False,
             log_path=""
         )
@@ -85,14 +132,14 @@ def calculate_gann_levels(base_price: float, is_spot: bool = None):
 # --- HTML పేజీని ఓపెన్ చేయడం ---
 @app.get("/", response_class=HTMLResponse)
 async def get_home():
-    html_path = Path(__file__).parent / "index.html"
+    html_path = Path(_file_).parent / "index.html"
     with open(html_path, "r", encoding="utf-8") as f:
         return HTMLResponse(content=f.read())
 
 # --- PWA manifest.json సర్వ్ చేయడం (మొబైల్ ఫుల్-స్క్రీన్ కోసం) ---
 @app.get("/manifest.json")
 async def get_manifest():
-    manifest_path = Path(__file__).parent / "manifest.json"
+    manifest_path = Path(_file_).parent / "manifest.json"
     if manifest_path.exists():
         return FileResponse(manifest_path, media_type="application/manifest+json")
     return JSONResponse({"error": "manifest.json not found"}, status_code=404)
@@ -118,7 +165,6 @@ async def get_option_chain(index_name: str):
     key = index_name.upper()
     now = time.time()
 
-    # క్యాష్ లో తాజా డేటా ఉంటే దాన్నే వెంటనే పంపడం
     cached = option_chain_cache.get(key)
     if cached and (now - cached["ts"] < CACHE_TTL_SECONDS):
         return cached["payload"]
@@ -128,7 +174,7 @@ async def get_option_chain(index_name: str):
     if not fyers:
         return {
             "status": "no_token",
-            "message": "Render Environment లో FYERS_CLIENT_ID / FYERS_ACCESS_TOKEN చెక్ చేయండి.",
+            "message": "Render Environment లో FYERS కీలు / REFRESH TOKEN చెక్ చేయండి.",
             "spot": 0,
             "data": []
         }
@@ -186,7 +232,6 @@ async def get_candles(symbol: str, resolution: str = "5"):
         if res.get("s") == "ok" and "candles" in res:
             formatted = []
             for c in res["candles"]:
-                # FYERS format: [epoch_time, open, high, low, close, volume]
                 formatted.append({
                     "time": c[0] + 19800,  # IST సమయం కోసం (+5:30)
                     "open": c[1],
