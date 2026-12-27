@@ -3,9 +3,10 @@ import datetime
 import json
 import math
 import os
+import time
 from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 from pydantic import BaseModel
 
 try:
@@ -14,12 +15,17 @@ try:
 except ImportError:
     HAS_FYERS = False
 
-app = FastAPI(title="Gann Master Pro & Option Chain - Live")
+app = FastAPI(title="Gann AOC విద్యాలయం - Live")
 
 # --- సెక్యూరిటీ పాస్‌వర్డ్ & FYERS Keys ---
 APP_PASSWORD = os.getenv("APP_PASSWORD", "gann2026")
 FYERS_CLIENT_ID = os.getenv("FYERS_CLIENT_ID", "")
 FYERS_ACCESS_TOKEN = os.getenv("FYERS_ACCESS_TOKEN", "")
+
+# --- నలుగురు ఒకేసారి వాడుకున్నప్పుడు FYERS API లిమిట్ కాపాడే క్యాష్ (5-sec cache) ---
+CACHE_TTL_SECONDS = 5
+option_chain_cache = {}
+candles_cache = {}
 
 def get_fyers_client():
     if HAS_FYERS and FYERS_CLIENT_ID and FYERS_ACCESS_TOKEN:
@@ -79,9 +85,22 @@ def calculate_gann_levels(base_price: float, is_spot: bool = None):
 # --- HTML పేజీని ఓపెన్ చేయడం ---
 @app.get("/", response_class=HTMLResponse)
 async def get_home():
-    html_path = Path(__file__).parent / "index.html"
+    html_path = Path(_file_).parent / "index.html"
     with open(html_path, "r", encoding="utf-8") as f:
         return HTMLResponse(content=f.read())
+
+# --- PWA manifest.json సర్వ్ చేయడం (మొబైల్ ఫుల్-స్క్రీన్ కోసం) ---
+@app.get("/manifest.json")
+async def get_manifest():
+    manifest_path = Path(_file_).parent / "manifest.json"
+    if manifest_path.exists():
+        return FileResponse(manifest_path, media_type="application/manifest+json")
+    return JSONResponse({"error": "manifest.json not found"}, status_code=404)
+
+# --- UptimeRobot కోసం Health Check ---
+@app.get("/health")
+async def health_check():
+    return {"status": "alive"}
 
 # --- లాగిన్ API ---
 class LoginRequest(BaseModel):
@@ -93,10 +112,18 @@ async def login(req: LoginRequest):
         return {"status": "ok"}
     raise HTTPException(status_code=401, detail="తప్పు పాస్‌వర్డ్!")
 
-# --- FYERS లైవ్ ఆప్షన్ చైన్ API (Non-blocking) ---
+# --- FYERS లైవ్ ఆప్షన్ చైన్ API (Non-blocking + 5-sec Cache) ---
 @app.get("/api/option-chain/{index_name}")
 async def get_option_chain(index_name: str):
-    symbol = INDEX_SYMBOLS.get(index_name.upper(), "NSE:NIFTY50-INDEX")
+    key = index_name.upper()
+    now = time.time()
+
+    # క్యాష్ లో తాజా డేటా ఉంటే దాన్నే వెంటనే పంపడం
+    cached = option_chain_cache.get(key)
+    if cached and (now - cached["ts"] < CACHE_TTL_SECONDS):
+        return cached["payload"]
+
+    symbol = INDEX_SYMBOLS.get(key, "NSE:NIFTY50-INDEX")
     fyers = get_fyers_client()
     if not fyers:
         return {
@@ -114,19 +141,28 @@ async def get_option_chain(index_name: str):
         if res.get("s") == "ok" and "data" in res:
             options_chain = res["data"].get("optionsChain", [])
             spot = options_chain[0].get("ltp", 0) if options_chain else 0
-            return {
+            payload = {
                 "status": "ok",
-                "index": index_name.upper(),
+                "index": key,
                 "spot": spot,
                 "data": options_chain
             }
+            option_chain_cache[key] = {"ts": now, "payload": payload}
+            return payload
         return {"status": "error", "message": str(res), "spot": 0, "data": []}
     except Exception as e:
         return {"status": "error", "message": str(e), "spot": 0, "data": []}
 
-# --- కొత్తది: FYERS అసలైన క్యాండిల్స్ API (Historical + Live) ---
+# --- FYERS అసలైన క్యాండిల్స్ API (Historical + Live + 5-sec Cache) ---
 @app.get("/api/candles")
 async def get_candles(symbol: str, resolution: str = "5"):
+    cache_key = f"{symbol}|{resolution}"
+    now = time.time()
+
+    cached = candles_cache.get(cache_key)
+    if cached and (now - cached["ts"] < CACHE_TTL_SECONDS):
+        return cached["payload"]
+
     fyers = get_fyers_client()
     if not fyers:
         return {"status": "no_token", "candles": []}
@@ -159,7 +195,9 @@ async def get_candles(symbol: str, resolution: str = "5"):
                     "close": c[4],
                     "volume": c[5]
                 })
-            return {"status": "ok", "candles": formatted}
+            payload = {"status": "ok", "candles": formatted}
+            candles_cache[cache_key] = {"ts": now, "payload": payload}
+            return payload
         return {"status": "error", "message": str(res), "candles": []}
     except Exception as e:
         return {"status": "error", "message": str(e), "candles": []}
