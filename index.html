@@ -94,7 +94,7 @@
 
         .rec-box { background: #151a23; border: 1px solid #38bdf8; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
         .rec-title { font-size: 14px; font-weight: bold; color: #38bdf8; margin-bottom: 6px; }
-        #recSignal { font-size: 14px; font-weight: bold; margin-bottom: 4px; color: #facc15; }
+        #recSignal { font-size: 15px; font-weight: bold; margin-bottom: 4px; color: #facc15; }
         #recDesc { font-size: 12px; color: #e2e8f0; line-height: 1.5; }
         .rec-note { font-size: 11px; color: #94a3b8; margin-top: 6px; border-top: 1px solid #262e3d; padding-top: 4px; }
 
@@ -198,7 +198,7 @@
                 <span id="modeText">NIFTY Spot | లోడ్ అవుతోంది...</span>
                 <span id="smcObBanner">1m OB: --</span>
                 <span id="liveOiBanner">OI: -- | Chg OI: --</span>
-                <span id="liveBadge" style="color:#10b981; font-weight:bold;">● LIVE</span>
+                <span id="liveBadge" style="color:#facc15; font-weight:bold;">● డేటా కోసం వేచి ఉంది</span>
             </div>
             <div id="chartContainer">
                 <div id="ohlcLegend">
@@ -222,7 +222,7 @@
                 <span id="ocSpot">Spot: --</span>
             </div>
 
-            <div class="rec-box">
+            <div class="rec-box" id="recBox">
                 <div class="rec-title">ట్రేడ్ రికమండేషన్ & మార్కెట్ దిశ (విద్య/లెర్నింగ్ కోసం)</div>
                 <div id="recSignal">డేటా విశ్లేషణ జరుగుతోంది...</div>
                 <div id="recDesc">Option Chain లోడ్ అయిన వెంటనే PCR, Max CE/PE OI మరియు WTT/WTB ఆధారంగా తెలుగులో సూచన కనిపిస్తుంది.</div>
@@ -303,7 +303,7 @@
                     <ul>
                         <li><strong>Spot చార్ట్:</strong> 0.5 Step (90°), 1 (180°), 2 (360°) లెవెల్స్ ఆన్ ఉంటాయి.</li>
                         <li><strong>Option చార్ట్:</strong> 0.5 Step ఆఫ్ ఉండి, ముఖ్యమైన పెద్ద లెవెల్స్ మాత్రమే కనిపిస్తాయి.</li>
-                        <li>ధర <strong>RES</strong> దగ్గర రిజెక్షన్ చూపిస్తే జాగ్రత్త, <strong>SUP</strong> వద్ద పుల్‌బ్యాక్ వస్తే బయింగ్ అవకాశం పరిశీలించాలి.</li>
+                        <li>ధర <strong>RES (ఎరుపు)</strong> దగ్గర రిజెక్షన్ చూపిస్తే జాగ్రత్త, <strong>SUP (ఆకుపచ్చ)</strong> వద్ద పుల్‌బ్యాక్ వస్తే బయింగ్ అవకాశం పరిశీలించాలి.</li>
                     </ul>
                 </div>
                 <div class="edu-card">
@@ -316,8 +316,8 @@
                 <div class="edu-card">
                     <h3>3. PCR & GEX/DEX ఎలా చూడాలి?</h3>
                     <ul>
-                        <li><strong>PCR &gt; 1.15:</strong> మార్కెట్‌లో Put రైటర్లు బలంగా ఉన్నారు (Bullish సంకేతం).</li>
-                        <li><strong>PCR &lt; 0.85:</strong> Call రైటర్లు బలంగా ఉన్నారు (Bearish సంకేతం).</li>
+                        <li><strong>PCR &gt;= 0.95 (WTT ఉన్నప్పుడు):</strong> బుల్లిష్ బలానికి సపోర్ట్.</li>
+                        <li><strong>PCR &lt;= 1.05 (WTB ఉన్నప్పుడు):</strong> బేరిష్ ఒత్తిడికి సపోర్ట్.</li>
                         <li><strong>GEX/DEX:</strong> ఏ స్ట్రైక్స్ వద్ద అత్యధిక గ్రీన్/రెడ్ బార్స్ ఉన్నాయో అవి కీలక సపోర్ట్/రెసిస్టెన్స్ జోన్లుగా పనిచేస్తాయి.</li>
                     </ul>
                 </div>
@@ -325,7 +325,7 @@
                     <h3>4. రిస్క్ మేనేజ్‌మెంట్ రూల్స్</h3>
                     <ul>
                         <li><strong>Nifty SL:</strong> 10 నుండి 15 పాయింట్లు.</li>
-                        <li><strong>Sensex SL:</strong> 20 నుండి 30 పాయింట్లు.</li>
+                        <li><strong>BankNifty &amp; Sensex SL:</strong> 20 నుండి 30 పాయింట్లు.</li>
                         <li>ట్రేడ్ లాభంలోకి రాగానే <strong>Cost-to-Cost (C2C)</strong> స్టాప్-లాస్ పెట్టుకోండి.</li>
                         <li>కన్ఫర్మేషన్ లేనప్పుడు <strong>WAIT / NO TRADE</strong> పాటించడం కూడా ఒక మంచి ట్రేడింగ్ నైపుణ్యమే.</li>
                     </ul>
@@ -340,21 +340,21 @@
                     <h3>Phase 1: నలుగురి కోసం స్థిరమైన యాప్</h3>
                     <ul>
                         <li><span class="done-tag">✅ పూర్తయింది:</span> FYERS-స్టైల్ OHLC బార్ & మంచి రంగులు</li>
-                        <li><span class="done-tag">✅ పూర్తయింది:</span> Dynamic Gann Range (5, 6 స్టెప్పులతో)</li>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> Dynamic Gann Range (RES ఎరుపు, SUP ఆకుపచ్చ)</li>
                         <li><span class="done-tag">✅ పూర్తయింది:</span> 5-సెకన్ల Caching (`app.py`) — API లిమిట్ సేఫ్</li>
-                        <li><span class="done-tag">✅ పూర్తయింది:</span> Last Candle Auto-Refresh (ప్రతి 5 సెకన్లకు)</li>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> Real-time LIVE Health Badge & Previous Day Pivot</li>
                         <li><span class="done-tag">✅ పూర్తయింది:</span> PWA Full-Screen (`manifest.json` + `100dvh`)</li>
-                        <li><span class="pending-tag">⏳ తదుపరి:</span> UptimeRobot లో `/health` లింక్ సెటప్</li>
+                        <li><span class="pending-tag">⏳ తదుపరి:</span> Cron-job.org / UptimeRobot లో `/health` మానిటరింగ్</li>
                         <li><span class="pending-tag">⏳ తదుపరి:</span> 15-రోజుల FYERS Auto-Refresh Token</li>
                     </ul>
                 </div>
                 <div class="edu-card">
                     <h3>Phase 2: బ్రోకర్ యాప్‌ల కంటే మెరుగైన ఫీచర్లు</h3>
                     <ul>
-                        <li><span class="done-tag">✅ పూర్తయింది:</span> Auto SMC (15m గ్రీన్ క్యాండిల్ లోపల 1m Order Block) హైలైటర్</li>
-                        <li><span class="done-tag">✅ పూర్తయింది:</span> One-Tap SL/TSL క్యాలిక్యులేటర్ (Nifty 10–15 pts, Sensex 20–30 pts)</li>
-                        <li><span class="pending-tag">⏳ ప్లాన్:</span> తెలుగులో లైవ్ సౌండ్ / పాప్-అప్ అలర్ట్‌లు (Gann SUP/RES లేదా WTT/WTB)</li>
-                        <li><span class="pending-tag">⏳ ప్లాన్:</span> Auto-Trade Webhook (TradingView → Render → Flattrade API)</li>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> Auto SMC (పూర్తయిన 15m గ్రీన్ క్యాండిల్‌లో 1m OB)</li>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> One-Tap SL/TSL క్యాలిక్యులేటర్ (Nifty 10–15, Sensex 20–30)</li>
+                        <li><span class="done-tag">✅ పూర్తయింది:</span> Smart Trade Recommendation (WTT/WTB + PCR + Edge Logic)</li>
+                        <li><span class="pending-tag">⏳ ప్లాన్:</span> తెలుగులో లైవ్ సౌండ్ / టెలిగ్రామ్ అలర్ట్‌లు</li>
                     </ul>
                 </div>
             </div>
@@ -390,6 +390,87 @@
         let oiChartInstance = null;
         let gexChartInstance = null;
         let dexChartInstance = null;
+
+        /* 1. LIVE బ్యాడ్జ్: డేటా నిజంగా వస్తుందో లేదో చూపిస్తుంది */
+        const feed = { url: "", sig: "", changedAt: 0, okAt: 0, failed: false };
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = async function (input, options) {
+            const url = String(input);
+            const watch = url.startsWith("/api/candles") && url.includes("symbol=" + encodeURIComponent(currentSymbol));
+            try {
+                const res = await originalFetch(input, options);
+                if (watch) {
+                    res.clone().json().then(j => {
+                        if (j.status !== "ok" || !j.candles || !j.candles.length) { feed.failed = true; return; }
+                        const c = j.candles[j.candles.length - 1];
+                        const sig = [c.time, c.open, c.high, c.low, c.close, c.volume].join("|");
+                        if (url !== feed.url || sig !== feed.sig) feed.changedAt = Date.now();
+                        feed.url = url; feed.sig = sig; feed.okAt = Date.now(); feed.failed = false;
+                    }).catch(() => { feed.failed = true; });
+                }
+                return res;
+            } catch (e) {
+                if (watch) feed.failed = true;
+                throw e;
+            }
+        };
+        setInterval(() => {
+            const badge = document.getElementById("liveBadge");
+            if (!badge) return;
+            let text = "● LIVE", color = "#10b981";
+            if (!feed.okAt) { text = "● డేటా కోసం వేచి ఉంది"; color = "#facc15"; }
+            if (feed.failed || (feed.okAt && Date.now() - feed.okAt > 20000)) { text = "● డేటా రావడం లేదు"; color = "#f43f5e"; }
+            else if (feed.okAt && Date.now() - feed.changedAt > 120000) { text = "● ధర మారడం లేదు"; color = "#f59e0b"; }
+            badge.innerText = text;
+            badge.style.color = color;
+        }, 2000);
+
+        /* స్మార్ట్ ట్రేడ్ రికమండేషన్ లాజిక్ (Python నుండి నేరుగా JS లోకి) */
+        function getSmartTradeRecommendation(spotPrice, atmStrike, pcr, maxCeStrike, maxPeStrike, resStatus, supStatus, symbol = "SENSEX") {
+            const name = String(symbol || "SENSEX").toUpperCase();
+            const config = {
+                "SENSEX": [600, "20-30"],
+                "BANKNIFTY": [400, "20-30"],
+                "NIFTY": [200, "10-15"]
+            };
+            const [bigGap, slPts] = config[name] || [200, "10-15"];
+            const res = String(resStatus || "").toUpperCase();
+            const sup = String(supStatus || "").toUpperCase();
+
+            const result = (signal, bias, color, reason) => {
+                if (bias !== "NEUTRAL") reason += ` SL: ${slPts} పాయింట్లు.`;
+                return { signal, bias, color, message: reason };
+            };
+            const wait = (reason) => result("WAIT / NO TRADE", "NEUTRAL", "#ffd54f", reason);
+            const buyCe = (reason) => result("SCALP BUY CE", "BULLISH", "#00e676", `${reason} ${atmStrike} CE పరిశీలించండి.`);
+            const buyPe = (reason) => result("SCALP BUY PE", "BEARISH", "#ff5252", `${reason} ${atmStrike} PE పరిశీలించండి.`);
+
+            const gap = maxCeStrike - maxPeStrike;
+            if (gap <= 0) return wait("Support, Resistance స్థాయిలు సరిగ్గా లేవు.");
+            if (!(maxPeStrike <= spotPrice && spotPrice <= maxCeStrike)) {
+                return wait("Spot రేంజ్ బయట ఉంది. కొత్త S/R కోసం వేచి ఉండండి.");
+            }
+
+            // 1. WTT / WTB (రెండు వైపులా)
+            const bullish = sup.includes("WTT") || res.includes("WTT");
+            const bearish = sup.includes("WTB") || res.includes("WTB");
+            if (bullish && bearish) return wait("WTT, WTB రెండూ ఉన్నాయి.");
+            if (bullish) return pcr >= 0.95 ? buyCe("WTT ప్రెషర్ ఉంది.") : wait("WTT ఉంది, కానీ PCR సపోర్ట్ లేదు.");
+            if (bearish) return pcr <= 1.05 ? buyPe("WTB ప్రెషర్ ఉంది.") : wait("WTB ఉంది, కానీ PCR సపోర్ట్ లేదు.");
+
+            // 2. పెద్ద రేంజ్: అంచుల దగ్గర మాత్రమే ట్రేడ్
+            if (gap >= bigGap) {
+                const edge = gap * 0.25;
+                if (spotPrice - maxPeStrike <= edge && sup.includes("STRONG") && pcr >= 0.95) {
+                    return buyCe("Strong Support దగ్గర ఉంది.");
+                }
+                if (maxCeStrike - spotPrice <= edge && res.includes("STRONG") && pcr <= 1.05) {
+                    return buyPe("Strong Resistance దగ్గర ఉంది.");
+                }
+            }
+
+            return wait("స్పష్టమైన సెటప్ లేదు.");
+        }
 
         async function login() {
             const errEl = document.getElementById("err");
@@ -447,9 +528,7 @@
             showSlCalc = !showSlCalc;
             document.getElementById("slCalcPanel").classList.toggle("hidden", !showSlCalc);
             document.getElementById("btnSlCalc").classList.toggle("sl-on", showSlCalc);
-            if (showSlCalc) {
-                useCurrentLtpForSl();
-            }
+            if (showSlCalc) useCurrentLtpForSl();
             if (chart) {
                 setTimeout(() => {
                     const c = document.getElementById("chartContainer");
@@ -461,9 +540,7 @@
         function updateSlPresets() {
             const idx = document.getElementById("indexSelect").value;
             const presets = idx === "NIFTY" ? [10, 15] : [20, 30];
-            if (!presets.includes(selectedSlPts)) {
-                selectedSlPts = presets[0];
-            }
+            if (!presets.includes(selectedSlPts)) selectedSlPts = presets[0];
             const wrap = document.getElementById("slPresetBtns");
             wrap.innerHTML = presets.map(pt =>
                 `<button class="${pt === selectedSlPts ? 'active-sl' : ''}" onclick="setSlPts(${pt})">${pt} pts</button>`
@@ -516,9 +593,7 @@
             cEl.innerText = Number(bar.close).toFixed(2);
             vEl.innerText = volVal !== undefined ? volVal : (bar.volume || 0);
 
-            [oEl, hEl, lEl, cEl].forEach(el => {
-                el.className = cls;
-            });
+            [oEl, hEl, lEl, cEl].forEach(el => { el.className = cls; });
         }
 
         function initChart() {
@@ -572,9 +647,7 @@
                 }
                 const bar = param.seriesData.get(candleSeries);
                 const volData = param.seriesData.get(volSeries);
-                if (bar) {
-                    updateOhlcLegend(bar, volData ? volData.value : 0);
-                }
+                if (bar) updateOhlcLegend(bar, volData ? volData.value : 0);
             });
 
             window.addEventListener("resize", () => {
@@ -587,91 +660,44 @@
             smcObLines = [];
         }
 
+        /* 3. SMC OB: పూర్తయిన 15 నిమిషాల గ్రీన్ క్యాండిల్ మాత్రమే */
         async function drawSmc1mOb() {
-            clearSmcObLines();
             const banner = document.getElementById("smcObBanner");
-            if (!showSmcOb || !candleSeries || !currentSymbol) {
+            const symbol = currentSymbol;
+            if (!showSmcOb || !candleSeries || !symbol) {
+                clearSmcObLines();
                 banner.innerText = "1m OB: OFF";
                 return;
             }
 
-            const tf = document.getElementById("tfSelect").value;
-            let candles1m = [];
-
-            if (tf === "1" && lastCandles.length > 0) {
-                candles1m = lastCandles;
-            } else {
+            let candles = document.getElementById("tfSelect").value === "1" ? lastCandles : [];
+            if (!candles.length) {
                 try {
-                    const res = await fetch(`/api/candles?symbol=${encodeURIComponent(currentSymbol)}&resolution=1`);
+                    const res = await fetch(`/api/candles?symbol=${encodeURIComponent(symbol)}&resolution=1`);
                     const json = await res.json();
-                    if (json.status === "ok" && json.candles.length > 0) {
-                        candles1m = json.candles;
-                    }
+                    if (json.status === "ok") candles = json.candles;
                 } catch (e) {}
             }
+            if (symbol !== currentSymbol) return;
+            clearSmcObLines();
+            if (candles.length < 15) { banner.innerText = "1m OB: డేటా చాలదు"; return; }
 
-            if (candles1m.length < 15) {
-                banner.innerText = "1m OB: డేటా చాలదు";
-                return;
-            }
-
+            const latest = candles[candles.length - 1].time;
             const buckets = {};
-            candles1m.forEach(c => {
-                const bTime = Math.floor(c.time / 900) * 900;
-                if (!buckets[bTime]) buckets[bTime] = [];
-                buckets[bTime].push(c);
+            candles.forEach(c => (buckets[Math.floor(c.time / 900) * 900] ||= []).push(c));
+            const key = Object.keys(buckets).map(Number).sort((a, b) => b - a).find(k => {
+                const g = buckets[k];
+                return k + 900 <= latest && g.length >= 3 && g[g.length - 1].close > g[0].open;
             });
+            if (key === undefined) { banner.innerText = "1m OB: గ్రీన్ 15m లేదు"; return; }
 
-            const sortedKeys = Object.keys(buckets).map(Number).sort((a, b) => b - a);
-            let targetBucket = null;
-
-            for (const k of sortedKeys) {
-                const grp = buckets[k];
-                if (grp.length < 3) continue;
-                const open15 = grp[0].open;
-                const close15 = grp[grp.length - 1].close;
-                if (close15 > open15) {
-                    targetBucket = grp;
-                    break;
-                }
-            }
-
-            if (!targetBucket) {
-                banner.innerText = "1m OB: గ్రీన్ 15m లేదు";
-                return;
-            }
-
-            let lowestCandle = targetBucket[0];
-            for (let i = 1; i < targetBucket.length; i++) {
-                if (targetBucket[i].low < lowestCandle.low) {
-                    lowestCandle = targetBucket[i];
-                }
-            }
-
-            const obHigh = Number(lowestCandle.high.toFixed(2));
-            const obLow = Number(lowestCandle.low.toFixed(2));
-
-            banner.innerText = `1m OB: ${obLow} - ${obHigh}`;
-
-            const highLine = candleSeries.createPriceLine({
-                price: obHigh,
-                color: "#c084fc",
-                lineWidth: 2,
-                lineStyle: LightweightCharts.LineStyle.Dashed,
-                axisLabelVisible: true,
-                title: "1m OB HIGH"
+            const ob = buckets[key].reduce((a, b) => (b.low < a.low ? b : a));
+            banner.innerText = `1m OB: ${ob.low.toFixed(2)} - ${ob.high.toFixed(2)}`;
+            [["1m OB HIGH", ob.high, "#c084fc"], ["1m OB LOW (ENTRY)", ob.low, "#a855f7"]].forEach(([title, price, color]) => {
+                smcObLines.push(candleSeries.createPriceLine({
+                    price, color, title, lineWidth: 2, axisLabelVisible: true
+                }));
             });
-
-            const lowLine = candleSeries.createPriceLine({
-                price: obLow,
-                color: "#a855f7",
-                lineWidth: 2,
-                lineStyle: LightweightCharts.LineStyle.Solid,
-                axisLabelVisible: true,
-                title: "1m OB LOW (ENTRY)"
-            });
-
-            smcObLines.push(highLine, lowLine);
         }
 
         function toggleSmcOb() {
@@ -691,92 +717,59 @@
                 const supPrice = root - step > 0 ? Math.pow(root - step, 2) : 0;
                 const deg = step === 0.5 ? "90°" : `${step * 180}°`;
                 levels.push({ price: Number(resPrice.toFixed(2)), type: `RES ${deg}` });
-                if (supPrice > 0) {
-                    levels.push({ price: Number(supPrice.toFixed(2)), type: `SUP ${deg}` });
-                }
+                if (supPrice > 0) levels.push({ price: Number(supPrice.toFixed(2)), type: `SUP ${deg}` });
             });
             return levels;
         }
 
+        /* 4. రంగులు: Resistance ఎరుపు, Support ఆకుపచ్చ */
         function drawGannLines(levels) {
-            gannLines.forEach(line => candleSeries.removePriceLine(line));
+            gannLines.forEach(l => candleSeries.removePriceLine(l));
             gannLines = [];
             if (!showGann || !candleSeries) return;
 
-            let visibleHigh = -Infinity;
-            let visibleLow = Infinity;
-            if (lastCandles.length > 0) {
-                lastCandles.forEach(c => {
-                    if (c.high > visibleHigh) visibleHigh = c.high;
-                    if (c.low < visibleLow) visibleLow = c.low;
-                });
-            } else {
-                const base = parseFloat(document.getElementById("basePrice").value) || 0;
-                visibleHigh = base * 1.02;
-                visibleLow = base * 0.98;
-            }
-
-            const range = Math.max(visibleHigh - visibleLow, visibleHigh * 0.005);
-            const buffer = range * 0.4;
-            const minPrice = visibleLow - buffer;
-            const maxPrice = visibleHigh + buffer;
+            const base = parseFloat(document.getElementById("basePrice").value) || 0;
+            const high = lastCandles.length ? Math.max(...lastCandles.map(c => c.high)) : base * 1.02;
+            const low = lastCandles.length ? Math.min(...lastCandles.map(c => c.low)) : base * 0.98;
+            const buffer = Math.max(high - low, high * 0.005) * 0.4;
 
             levels.forEach(lvl => {
-                if (lvl.type !== "BASE" && (lvl.price < minPrice || lvl.price > maxPrice)) {
-                    return;
-                }
-
-                let color = "#fbbf24";
-                if (lvl.type.startsWith("RES")) color = "#4ade80";
-                else if (lvl.type.startsWith("SUP")) color = "#f87171";
-
-                const line = candleSeries.createPriceLine({
-                    price: lvl.price,
-                    color: color,
-                    lineWidth: lvl.type === "BASE" ? 2 : 1,
-                    lineStyle: lvl.type === "BASE" ? LightweightCharts.LineStyle.Solid : LightweightCharts.LineStyle.Dashed,
-                    axisLabelVisible: true,
-                    title: lvl.type
-                });
-                gannLines.push(line);
+                const isBase = lvl.type === "BASE";
+                if (!isBase && (lvl.price < low - buffer || lvl.price > high + buffer)) return;
+                const color = lvl.type.startsWith("RES") ? "#f87171" : lvl.type.startsWith("SUP") ? "#4ade80" : "#fbbf24";
+                gannLines.push(candleSeries.createPriceLine({
+                    price: lvl.price, color, title: lvl.type, lineWidth: isBase ? 2 : 1,
+                    lineStyle: isBase ? LightweightCharts.LineStyle.Solid : LightweightCharts.LineStyle.Dashed,
+                    axisLabelVisible: true
+                }));
             });
         }
 
+        /* 2. Pivot: ముందు ట్రేడింగ్ రోజు High, Low, Close */
         function drawPivotLines() {
-            pivotLines.forEach(line => candleSeries.removePriceLine(line));
+            pivotLines.forEach(l => candleSeries.removePriceLine(l));
             pivotLines = [];
-            if (!showPivot || !candleSeries || lastCandles.length === 0) return;
+            const btn = document.getElementById("btnPivot");
+            btn.innerText = showPivot ? "Pivot: ON" : "Pivot: OFF";
+            if (!showPivot || !candleSeries || !lastCandles.length) return;
 
-            let high = -Infinity, low = Infinity;
-            lastCandles.forEach(c => {
-                if (c.high > high) high = c.high;
-                if (c.low < low) low = c.low;
-            });
-            const close = lastCandles[lastCandles.length - 1].close;
-            const P = (high + low + close) / 3;
-            const R1 = 2 * P - low;
-            const S1 = 2 * P - high;
-            const R2 = P + (high - low);
-            const S2 = P - (high - low);
+            const day = c => Math.floor(c.time / 86400);
+            const today = day(lastCandles[lastCandles.length - 1]);
+            const older = lastCandles.filter(c => day(c) < today);
+            if (!older.length) { btn.innerText = "Pivot: ముందు రోజు డేటా లేదు"; return; }
+            const prevDay = day(older[older.length - 1]);
+            const prev = older.filter(c => day(c) === prevDay);
 
-            const pivots = [
-                { price: Number(P.toFixed(2)), title: "PIVOT", color: "#38bdf8" },
-                { price: Number(R1.toFixed(2)), title: "R1", color: "#f97316" },
-                { price: Number(R2.toFixed(2)), title: "R2", color: "#ef4444" },
-                { price: Number(S1.toFixed(2)), title: "S1", color: "#22c55e" },
-                { price: Number(S2.toFixed(2)), title: "S2", color: "#14b8a6" }
-            ];
-
-            pivots.forEach(pv => {
-                const line = candleSeries.createPriceLine({
-                    price: pv.price,
-                    color: pv.color,
-                    lineWidth: 1,
-                    lineStyle: LightweightCharts.LineStyle.Dotted,
-                    axisLabelVisible: true,
-                    title: pv.title
-                });
-                pivotLines.push(line);
+            const H = Math.max(...prev.map(c => c.high));
+            const L = Math.min(...prev.map(c => c.low));
+            const C = prev[prev.length - 1].close;
+            const P = (H + L + C) / 3;
+            [["PIVOT", P, "#38bdf8"], ["R1", 2 * P - L, "#f97316"], ["R2", P + (H - L), "#ef4444"],
+             ["S1", 2 * P - H, "#22c55e"], ["S2", P - (H - L), "#14b8a6"]].forEach(([title, price, color]) => {
+                pivotLines.push(candleSeries.createPriceLine({
+                    price: Number(price.toFixed(2)), color, title, lineWidth: 1,
+                    lineStyle: LightweightCharts.LineStyle.Dotted, axisLabelVisible: true
+                }));
             });
         }
 
@@ -804,7 +797,6 @@
             showPivot = !showPivot;
             const btn = document.getElementById("btnPivot");
             btn.classList.toggle("on", showPivot);
-            btn.innerText = showPivot ? "Pivot: ON" : "Pivot: OFF";
             drawPivotLines();
         }
 
@@ -931,9 +923,7 @@
             if (candlePollTimer) clearInterval(candlePollTimer);
             candlePollTimer = setInterval(() => {
                 const isChartVisible = !document.getElementById("chartTab").classList.contains("hidden");
-                if (isChartVisible) {
-                    updateLiveCandleOnly();
-                }
+                if (isChartVisible) updateLiveCandleOnly();
             }, 5000);
         }
 
@@ -1008,9 +998,7 @@
                 if (json.status === "ok") {
                     cachedChains[idx] = json;
                     populateStrikeDropdown(idx, json, autoSelectLabel);
-                    if (autoApply) {
-                        await onStrikeChange();
-                    }
+                    if (autoApply) await onStrikeChange();
                 }
             } catch (err) {
                 console.error("Dropdown load error:", err);
@@ -1186,18 +1174,13 @@
             else if (resStatus.startsWith("WTT")) bias = "Bullish Bias (Res WTT)";
             else if (supStatus.startsWith("WTB")) bias = "Bearish Bias (Sup WTB)";
 
-            let signal = "WAIT / NO TRADE (వేచి ఉండండి)";
-            let desc = `PCR (${pcrStr}) మరియు OI డేటా మిశ్రమంగా ఉన్నాయి. Support (${maxPe.s}) లేదా Resistance (${maxCe.s}) వద్ద క్లియర్ బ్రేక్‌అవుట్ లేదా రివర్సల్ వచ్చే వరకు వేచి ఉండటం మంచిది.`;
-            if (pcr >= 1.15 && (resStatus.startsWith("WTT") || supStatus === "Strong")) {
-                signal = " BULLISH (అప్-ట్రెండ్ బలం ఉంది)";
-                desc = `PCR (${pcrStr}) 1.15 కంటే ఎక్కువగా ఉండి, Support (${maxPe.s}) బలంగా ఉంది. Gann లేదా 1-min Order Block పుల్‌బ్యాక్ దగ్గర Call (CE) అవకాశాలను పరిశీలించండి.`;
-            } else if (pcr <= 0.85 && (supStatus.startsWith("WTB") || resStatus === "Strong")) {
-                signal = " BEARISH (డౌన్-ట్రెండ్ బలం ఉంది)";
-                desc = `PCR (${pcrStr}) 0.85 కంటే తక్కువగా ఉండి, Resistance (${maxCe.s}) బలంగా ఉంది. Resistance దగ్గర రిజెక్షన్ లేదా బ్రేక్‌డౌన్ వస్తే Put (PE) అవకాశాలను పరిశీలించండి.`;
-            }
-
-            document.getElementById("recSignal").innerText = `${signal} | ATM: ${idx} ${atm}`;
-            document.getElementById("recDesc").innerText = desc;
+            // స్మార్ట్ ట్రేడ్ రికమండేషన్ (మీ కొత్త రూల్స్ ప్రకారం)
+            const rec = getSmartTradeRecommendation(spot, atm, pcr, maxCe.s, maxPe.s, resStatus, supStatus, idx);
+            const sigEl = document.getElementById("recSignal");
+            sigEl.innerText = `${rec.signal} | ATM: ${idx} ${atm}`;
+            sigEl.style.color = rec.color;
+            document.getElementById("recDesc").innerText = rec.message;
+            document.getElementById("recBox").style.borderColor = rec.color;
 
             document.getElementById("cardAtm").innerText = atm;
             document.getElementById("cardPcr").innerText = pcrStr;
